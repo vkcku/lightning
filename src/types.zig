@@ -32,6 +32,18 @@ pub const Piece = enum {
 
     pub const values = std.enums.values(Piece);
 
+    pub fn fromChar(c: u8) ?Piece {
+        return switch (std.ascii.toLower(c)) {
+            'p' => .pawn,
+            'n' => .knight,
+            'b' => .bishop,
+            'r' => .rook,
+            'q' => .queen,
+            'k' => .king,
+            else => null,
+        };
+    }
+
     pub fn toChar(p: Piece, s: Side) u8 {
         const c: u8 = switch (p) {
             .pawn => 'p',
@@ -60,6 +72,10 @@ pub const Rank = enum {
     eight,
 
     pub const values = std.enums.values(Rank);
+
+    pub fn fromNotation(c: u8) ?Rank {
+        return std.enums.fromInt(Rank, c - '0');
+    }
 };
 
 pub const File = enum {
@@ -73,6 +89,10 @@ pub const File = enum {
     h,
 
     pub const values = std.enums.values(File);
+
+    pub fn fromNotation(c: u8) ?File {
+        return std.enums.fromInt(File, c - 'a');
+    }
 };
 
 /// Square represents a single square on the board. The value of a1 is zero
@@ -102,6 +122,15 @@ pub const Square = enum(u6) {
 
     pub fn init(r: Rank, f: File) Square {
         return @fromBackingInt(@as(u6, @backingInt(r)) * 8 + @as(u6, @backingInt(f)));
+    }
+
+    pub fn fromNotation(notation: []const u8) ?Square {
+        if (notation.len < 2) return null;
+
+        const r = Rank.fromNotation(notation[1]) orelse return null;
+        const f = File.fromNotation(notation[0]) orelse return null;
+
+        return .init(r, f);
     }
 
     pub fn rank(sq: Square) Rank {
