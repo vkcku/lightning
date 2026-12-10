@@ -1,5 +1,6 @@
 const std = @import("std");
 const assert = std.debug.assert;
+const builtin = @import("builtin");
 
 const Bitboard = @import("Bitboard.zig");
 const stdx = @import("stdx.zig");
@@ -28,6 +29,8 @@ const State = struct {
     const History = stdx.BoundedArray(State, 1024 * 2);
 };
 
+const check_invariants = builtin.optimize == .debug or builtin.optimize == .safe or builtin.is_test;
+
 pieces: std.EnumArray(t.Piece, Bitboard) = .initFill(Bitboard{}),
 sides: std.EnumArray(t.Side, Bitboard) = .initFill(Bitboard{}),
 state: State = .{},
@@ -36,9 +39,8 @@ history: State.History = State.History{},
 /// Initialize the board after the pieces have been set up. This also checks
 /// that the invariants all hold. If the invariants do not hold, this panics.
 pub fn init(b: *Board) void {
-    _ = b;
+    defer b.checkInvariantsMaybe();
     // TODO: Set the zobrist key here.
-    // TODO: Check the invariants all hold.
 }
 
 pub fn setPiece(b: *Board, side: t.Side, piece: t.Piece, square: t.Square) void {
@@ -55,6 +57,10 @@ pub fn setPiece(b: *Board, side: t.Side, piece: t.Piece, square: t.Square) void 
     }
 }
 
+pub fn sidePiece(b: *const Board, side: t.Side, piece: t.Piece) Bitboard {
+    return b.sides.getPtrConst(side).and_(b.pieces.getPtrConst(piece).*);
+}
+
 /// Return the piece at the given square for the given side.
 fn pieceAt(b: *const Board, side: t.Side, square: t.Square) ?t.Piece {
     if (b.sides.getPtrConst(side).isSet(square) == false) return null;
@@ -66,6 +72,87 @@ fn pieceAt(b: *const Board, side: t.Side, square: t.Square) ?t.Piece {
     // One of the pieces MUST be present since the side bitboard indicates
     // that a piece exists on that square.
     unreachable;
+}
+
+/// Check the invariants if it's been enabled.
+inline fn checkInvariantsMaybe(b: *const Board) void {
+    if (check_invariants) b.checkInvariants();
+}
+
+/// Check the invariants are all held. If the invariants are not held, this
+/// panics with `std.debug.panic`. To check the invariants only if it's
+/// enabled, see `checkInvariantsMaybe`.
+noinline fn checkInvariants(b: *const Board) void {
+    // TODO: Check the side that just moved is not in check.
+    // TODO: Check the zobrist key hashing is correct.
+
+    // piece counts
+    {
+        for (t.Side.values) |s| {
+            for (t.Piece.values) |p| {
+                const count = b.sidePiece(s, p).count();
+                switch (p) {
+                    .pawn => invariant(count <= 8),
+                    .king => invariant(count == 1),
+                    .queen => invariant(count <= 9),
+                    .bishop, .knight, .rook => invariant(count <= 10),
+                }
+            }
+        }
+    }
+
+    // side and piece bitboards are in sync
+    {
+        const occupancy = b.sides.getPtrConst(.white).or_(b.sides.getPtrConst(.black).*);
+        var all_pieces = Bitboard{};
+        for (b.pieces.values) |bb| {
+            all_pieces = all_pieces.or_(bb);
+        }
+
+        invariant(occupancy.eql(all_pieces));
+    }
+
+    // pieces don't overlap
+    {
+        var all_pieces = Bitboard{};
+        for (b.pieces.values) |bb| {
+            all_pieces = all_pieces.and_(bb);
+        }
+
+        invariant(all_pieces.isEmpty());
+    }
+
+    // pawns are never on first or last rank
+    {
+        const pawns = b.pieces.getPtrConst(.pawn).*;
+        const first_and_last_rank = comptime Bitboard.initRank(.one).or_(.initRank(.eight));
+
+        invariant(pawns.and_(first_and_last_rank).isEmpty());
+    }
+
+    // kings are not on adjacent squares
+    {
+        const white_king = b.sidePiece(.white, .king);
+        const black_king = b.sidePiece(.black, .king);
+
+        var white_king_adjacent_bb = white_king;
+        inline for (t.Direction.values) |dir| {
+            white_king_adjacent_bb = white_king_adjacent_bb.shift(dir);
+        }
+
+        invariant(white_king_adjacent_bb.and_(black_king).isEmpty());
+    }
+
+    return;
+}
+
+noinline fn invariant(cond: bool) void {
+    // By not inlining this, combined with the `@returnAddress`, the panic
+    // will print the exact invariant call that failed.
+    if (!cond) {
+        @branchHint(.cold);
+        std.debug.panicExtra(@returnAddress(), "invariant failed\n", .{});
+    }
 }
 
 pub fn format(b: *const Board, w: *std.Io.Writer) !void {

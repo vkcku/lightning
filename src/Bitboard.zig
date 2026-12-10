@@ -28,7 +28,7 @@ fn initFile(f: t.File) Bitboard {
     return bb;
 }
 
-fn initRank(r: t.Rank) Bitboard {
+pub fn initRank(r: t.Rank) Bitboard {
     var bb = Bitboard{};
     for (t.File.values) |f| {
         bb.set(.init(r, f));
@@ -71,6 +71,10 @@ pub fn isEmpty(bb: Bitboard) bool {
 
 pub fn isNotEmpty(bb: Bitboard) bool {
     return bb.bitset.mask != 0;
+}
+
+pub fn eql(bb: Bitboard, other: Bitboard) bool {
+    return bb.bitset.eql(other.bitset);
 }
 
 /// Shift the bitboard in the given direction without overflowing.

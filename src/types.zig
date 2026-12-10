@@ -13,6 +13,8 @@ pub const Direction = enum {
     northwest,
     southeast,
     southwest,
+
+    pub const values = std.enums.values(Direction);
 };
 
 pub const Side = enum {
