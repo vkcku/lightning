@@ -18,6 +18,8 @@ pub const Direction = enum {
 pub const Side = enum {
     white,
     black,
+
+    pub const values = std.enums.values(Side);
 };
 
 pub const Piece = enum {
@@ -27,6 +29,24 @@ pub const Piece = enum {
     rook,
     queen,
     king,
+
+    pub const values = std.enums.values(Piece);
+
+    pub fn toChar(p: Piece, s: Side) u8 {
+        const c: u8 = switch (p) {
+            .pawn => 'p',
+            .knight => 'n',
+            .bishop => 'b',
+            .rook => 'r',
+            .queen => 'q',
+            .king => 'k',
+        };
+
+        return switch (s) {
+            .white => std.ascii.toUpper(c),
+            .black => c,
+        };
+    }
 };
 
 pub const Rank = enum {
