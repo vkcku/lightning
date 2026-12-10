@@ -53,6 +53,16 @@ pub fn not(bb: Bitboard) Bitboard {
     return .{ .bitset = bb.bitset.complement() };
 }
 
+/// Return the first occupied square, if any and mark it as unocuppied.
+pub fn pop(bb: *Bitboard) ?t.Square {
+    if (bb.bitset.mask == 0) return null;
+
+    const next = @ctz(bb.bitset.mask);
+    bb.bitset.mask &= bb.bitset.mask - 1;
+
+    return @fromBackingInt(@truncate(next));
+}
+
 pub fn and_(bb: Bitboard, other: Bitboard) Bitboard {
     return .{ .bitset = bb.bitset.intersectWith(other.bitset) };
 }

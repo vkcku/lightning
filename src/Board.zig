@@ -5,6 +5,7 @@ const builtin = @import("builtin");
 const Bitboard = @import("Bitboard.zig");
 const stdx = @import("stdx.zig");
 const t = @import("types.zig");
+const zobrist = @import("zobrist.zig");
 
 const Board = @This();
 
@@ -40,7 +41,8 @@ history: State.History = State.History{},
 /// that the invariants all hold. If the invariants do not hold, this panics.
 pub fn init(b: *Board) void {
     defer b.checkInvariantsMaybe();
-    // TODO: Set the zobrist key here.
+
+    b.state.zobrist_key = b.zobristKey();
 }
 
 pub fn setPiece(b: *Board, side: t.Side, piece: t.Piece, square: t.Square) void {
@@ -55,6 +57,8 @@ pub fn setPiece(b: *Board, side: t.Side, piece: t.Piece, square: t.Square) void 
         assert(bb.isSet(square) == false);
         bb.set(square);
     }
+
+    b.state.zobrist_key ^= zobrist.pieceKey(side, piece, square);
 }
 
 pub fn sidePiece(b: *const Board, side: t.Side, piece: t.Piece) Bitboard {
@@ -74,6 +78,26 @@ fn pieceAt(b: *const Board, side: t.Side, square: t.Square) ?t.Piece {
     unreachable;
 }
 
+/// Return the zobrist key for the board by calculating it from scratch.
+fn zobristKey(b: *const Board) zobrist.Key {
+    var key: zobrist.Key = 0;
+
+    for (t.Side.values) |s| {
+        for (t.Piece.values) |p| {
+            var piece_bb = b.sidePiece(s, p);
+            while (piece_bb.pop()) |sq| {
+                key ^= zobrist.pieceKey(s, p, sq);
+            }
+        }
+    }
+
+    key ^= zobrist.castlingKey(@backingInt(b.state.castling));
+    key ^= zobrist.enPassantKey(b.state.en_passant);
+    key ^= zobrist.sideKey(b.state.active);
+
+    return key;
+}
+
 /// Check the invariants if it's been enabled.
 inline fn checkInvariantsMaybe(b: *const Board) void {
     if (check_invariants) b.checkInvariants();
@@ -84,7 +108,8 @@ inline fn checkInvariantsMaybe(b: *const Board) void {
 /// enabled, see `checkInvariantsMaybe`.
 noinline fn checkInvariants(b: *const Board) void {
     // TODO: Check the side that just moved is not in check.
-    // TODO: Check the zobrist key hashing is correct.
+
+    invariant(b.state.zobrist_key == b.zobristKey());
 
     // piece counts
     {
