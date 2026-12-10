@@ -3,6 +3,7 @@ const assert = std.debug.assert;
 const builtin = @import("builtin");
 
 const Bitboard = @import("Bitboard.zig");
+const Move = @import("move.zig").Move;
 const stdx = @import("stdx.zig");
 const t = @import("types.zig");
 const zobrist = @import("zobrist.zig");
@@ -14,6 +15,61 @@ const CastlingRights = packed struct(u4) {
     white_queenside: bool = false,
     black_kingside: bool = false,
     black_queenside: bool = false,
+
+    fn update(c: CastlingRights, square: t.Square) CastlingRights {
+        const mask: CastlingRights = switch (square) {
+            // white king moved
+            .e1 => .{
+                .white_kingside = false,
+                .white_queenside = false,
+                .black_kingside = true,
+                .black_queenside = true,
+            },
+            // white kingside rook moved
+            .h1 => .{
+                .white_kingside = false,
+                .white_queenside = true,
+                .black_kingside = true,
+                .black_queenside = true,
+            },
+            // white queenside rook moved
+            .a1 => .{
+                .white_kingside = true,
+                .white_queenside = false,
+                .black_kingside = true,
+                .black_queenside = true,
+            },
+            // black king moved
+            .e8 => .{
+                .white_kingside = true,
+                .white_queenside = true,
+                .black_kingside = false,
+                .black_queenside = false,
+            },
+            // black kingside rook moved
+            .h8 => .{
+                .white_kingside = true,
+                .white_queenside = true,
+                .black_kingside = false,
+                .black_queenside = true,
+            },
+            // black queenside rook moved
+            .a8 => .{
+                .white_kingside = true,
+                .white_queenside = true,
+                .black_kingside = true,
+                .black_queenside = false,
+            },
+            else => .{
+                .white_kingside = true,
+                .white_queenside = true,
+                .black_kingside = true,
+                .black_queenside = true,
+            },
+        };
+
+        return @fromBackingInt(@backingInt(c) & @backingInt(mask));
+    }
 };
 
 const State = struct {
@@ -45,6 +101,158 @@ pub fn init(b: *Board) void {
     b.state.zobrist_key = b.zobristKey();
 }
 
+/// Make the given move and report if it is a legal move. If the move
+/// is illegal, then this is effectively a no-op and does not change the
+/// board state.
+pub fn makeMove(b: *Board, move: Move) bool {
+    defer b.checkInvariantsMaybe();
+
+    b.makeMoveUnsafe(move);
+
+    // TODO: Optimize move legality check. This can be done even before making
+    // the move removing the need for unecessary making and undoing moves.
+    if (b.sideInCheck(b.state.active.opposite())) {
+        b.undoMoveInternal(move);
+
+        return false;
+    }
+
+    return true;
+}
+
+fn makeMoveUnsafe(b: *Board, move: Move) void {
+    b.history.push(b.state);
+
+    const us = b.state.active;
+    const them = us.opposite();
+    const from = move.from;
+
+    // swap side
+    b.state.zobrist_key ^= zobrist.sideKey(us);
+    b.state.active = them;
+    b.state.zobrist_key ^= zobrist.sideKey(them);
+
+    b.updateCastling(from);
+    b.updateEnPassant(null);
+    b.state.fullmove_clock += @intFromBool(us == .black);
+    b.state.halfmove_clock += 1;
+
+    switch (move.kind) {
+        .quiet => {
+            const piece = b.pieceAtMust(from);
+            b.movePiece(us, piece, from, move.to);
+
+            if (piece == .pawn) {
+                b.state.halfmove_clock = 0;
+            }
+        },
+        .double_pawn_push => {
+            b.movePiece(us, .pawn, from, move.to);
+
+            const ep_square = t.Square.init(us.rank(.three), from.file());
+            b.updateEnPassant(ep_square);
+            b.state.halfmove_clock = 0;
+        },
+        .king_castle => {
+            switch (us) {
+                .white => {
+                    b.movePiece(.white, .king, .e1, .g1);
+                    b.movePiece(.white, .rook, .h1, .f1);
+                },
+                .black => {
+                    b.movePiece(.black, .king, .e8, .g8);
+                    b.movePiece(.black, .rook, .h8, .f8);
+                },
+            }
+        },
+        .queen_castle => {
+            switch (us) {
+                .white => {
+                    b.movePiece(.white, .king, .e1, .c1);
+                    b.movePiece(.white, .rook, .a1, .d1);
+                },
+                .black => {
+                    b.movePiece(.black, .king, .e8, .c8);
+                    b.movePiece(.black, .rook, .a8, .d8);
+                },
+            }
+        },
+        .capture => {
+            const to = move.to;
+            const captured = b.pieceAtMust(to);
+            const piece = b.pieceAtMust(from);
+            b.removePiece(them, captured, to);
+            b.movePiece(us, piece, from, to);
+
+            b.state.halfmove_clock = 0;
+            b.updateCastling(move.to);
+        },
+        .en_passant_capture => {
+            const to = move.to;
+            const captured_square = t.Square.init(them.rank(.four), to.file());
+            b.movePiece(us, .pawn, move.from, to);
+            b.removePiece(them, .pawn, captured_square);
+
+            b.state.halfmove_clock = 0;
+        },
+        .knight_promo => b.makePromotion(.knight, us, from, move.to),
+        .bishop_promo => b.makePromotion(.bishop, us, from, move.to),
+        .rook_promo => b.makePromotion(.rook, us, from, move.to),
+        .queen_promo => b.makePromotion(.queen, us, from, move.to),
+        .knight_promo_capture => b.makePromotionCapture(.knight, us, them, from, move.to),
+        .bishop_promo_capture => b.makePromotionCapture(.bishop, us, them, from, move.to),
+        .rook_promo_capture => b.makePromotionCapture(.rook, us, them, from, move.to),
+        .queen_promo_capture => b.makePromotionCapture(.queen, us, them, from, move.to),
+    }
+
+    return;
+}
+
+inline fn makePromotion(b: *Board, comptime piece: t.Piece, us: t.Side, from: t.Square, to: t.Square) void {
+    assert(piece != .king);
+    assert(piece != .pawn);
+
+    b.removePiece(us, .pawn, from);
+    b.setPiece(us, piece, to);
+
+    b.state.halfmove_clock = 0;
+}
+
+inline fn makePromotionCapture(b: *Board, comptime piece: t.Piece, us: t.Side, them: t.Side, from: t.Square, to: t.Square) void {
+    const captured = b.pieceAtMust(to);
+    b.removePiece(them, captured, to);
+    b.makePromotion(piece, us, from, to);
+
+    b.updateCastling(to);
+}
+
+fn updateCastling(b: *Board, square: t.Square) void {
+    const updated = b.state.castling.update(square);
+
+    b.state.zobrist_key ^= zobrist.castlingKey(@backingInt(b.state.castling));
+    b.state.zobrist_key ^= zobrist.castlingKey(@backingInt(updated));
+    b.state.castling = updated;
+}
+
+fn updateEnPassant(b: *Board, en_passant: ?t.Square) void {
+    b.state.zobrist_key ^= zobrist.enPassantKey(b.state.en_passant);
+    b.state.zobrist_key ^= zobrist.enPassantKey(en_passant);
+    b.state.en_passant = en_passant;
+}
+
+pub fn undoMove(b: *Board, move: Move) void {
+    defer b.checkInvariantsMaybe();
+
+    b.undoMoveInternal(move);
+}
+
+fn undoMoveInternal(b: *Board, move: Move) void {
+    _ = b;
+    _ = move;
+
+    return;
+}
+
 pub fn setPiece(b: *Board, side: t.Side, piece: t.Piece, square: t.Square) void {
     {
         var bb = b.sides.getPtr(side);
@@ -61,20 +269,51 @@ pub fn setPiece(b: *Board, side: t.Side, piece: t.Piece, square: t.Square) void 
     b.state.zobrist_key ^= zobrist.pieceKey(side, piece, square);
 }
 
+pub fn removePiece(b: *Board, side: t.Side, piece: t.Piece, square: t.Square) void {
+    {
+        var bb = b.sides.getPtr(side);
+        assert(bb.isSet(square));
+        bb.unset(square);
+    }
+
+    {
+        var bb = b.pieces.getPtr(piece);
+        assert(bb.isSet(square));
+        bb.unset(square);
+    }
+
+    b.state.zobrist_key ^= zobrist.pieceKey(side, piece, square);
+}
+
+fn movePiece(b: *Board, side: t.Side, piece: t.Piece, from: t.Square, to: t.Square) void {
+    b.removePiece(side, piece, from);
+    b.setPiece(side, piece, to);
+}
+
 pub fn sidePiece(b: *const Board, side: t.Side, piece: t.Piece) Bitboard {
     return b.sides.getPtrConst(side).and_(b.pieces.getPtrConst(piece).*);
+}
+
+fn sideInCheck(b: *const Board, side: t.Side) bool {
+    _ = b;
+    _ = side;
+
+    // TODO: Implement this.
+    return false;
 }
 
 /// Return the piece at the given square for the given side.
 fn pieceAt(b: *const Board, side: t.Side, square: t.Square) ?t.Piece {
     if (b.sides.getPtrConst(side).isSet(square) == false) return null;
 
+    return b.pieceAtMust(square);
+}
+
+fn pieceAtMust(b: *const Board, square: t.Square) t.Piece {
     inline for (t.Piece.values) |p| {
         if (b.pieces.getPtrConst(p).isSet(square)) return p;
     }
 
-    // One of the pieces MUST be present since the side bitboard indicates
-    // that a piece exists on that square.
     unreachable;
 }
 

@@ -22,6 +22,21 @@ pub const Side = enum {
     black,
 
     pub const values = std.enums.values(Side);
+
+    pub fn opposite(s: Side) Side {
+        return switch (s) {
+            .white => .black,
+            .black => .white,
+        };
+    }
+
+    /// Return the rank from the perspective of the current side.
+    pub fn rank(s: Side, comptime r: Rank) Rank {
+        return switch (s) {
+            .white => r,
+            .black => @fromBackingInt(@backingInt(Rank.eight) - @backingInt(r)),
+        };
+    }
 };
 
 pub const Piece = enum {

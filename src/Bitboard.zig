@@ -45,6 +45,10 @@ pub fn set(bb: *Bitboard, sq: t.Square) void {
     bb.bitset.set(@backingInt(sq));
 }
 
+pub fn unset(bb: *Bitboard, sq: t.Square) void {
+    bb.bitset.unset(@backingInt(sq));
+}
+
 pub fn isSet(bb: Bitboard, sq: t.Square) bool {
     return bb.bitset.isSet(@backingInt(sq));
 }
