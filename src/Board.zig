@@ -185,6 +185,7 @@ fn makeMoveUnsafe(b: *Board, move: Move) void {
             b.movePiece(us, piece, from, to);
 
             b.state.halfmove_clock = 0;
+            b.state.captured = captured;
             b.updateCastling(move.to);
         },
         .en_passant_capture => {
@@ -247,10 +248,73 @@ pub fn undoMove(b: *Board, move: Move) void {
 }
 
 fn undoMoveInternal(b: *Board, move: Move) void {
-    _ = b;
-    _ = move;
+    const us = b.state.active.opposite();
+    const from = move.from;
+    const to = move.to;
+
+    switch (move.kind) {
+        .quiet => {
+            const piece = b.pieceAtMust(to);
+            b.movePiece(us, piece, to, from);
+        },
+        .double_pawn_push => b.movePiece(us, .pawn, to, from),
+        .king_castle => {
+            switch (us) {
+                .white => {
+                    b.movePiece(.white, .king, .g1, .e1);
+                    b.movePiece(.white, .rook, .f1, .h1);
+                },
+                .black => {
+                    b.movePiece(.black, .king, .g8, .e8);
+                    b.movePiece(.black, .rook, .f8, .h8);
+                },
+            }
+        },
+        .queen_castle => {
+            switch (us) {
+                .white => {
+                    b.movePiece(.white, .king, .c1, .e1);
+                    b.movePiece(.white, .rook, .d1, .a1);
+                },
+                .black => {
+                    b.movePiece(.black, .king, .c8, .e8);
+                    b.movePiece(.black, .rook, .d8, .a8);
+                },
+            }
+        },
+        .capture => {
+            const piece = b.pieceAtMust(to);
+            b.movePiece(us, piece, to, from);
+            b.setPiece(us.opposite(), b.state.captured.?, to);
+        },
+        .en_passant_capture => {
+            const them = us.opposite();
+            b.movePiece(us, .pawn, to, from);
+            b.setPiece(them, .pawn, to.toRank(them.rank(.four)));
+        },
+        .knight_promo => b.undoPromotion(.knight, us, from, to),
+        .bishop_promo => b.undoPromotion(.bishop, us, from, to),
+        .rook_promo => b.undoPromotion(.rook, us, from, to),
+        .queen_promo => b.undoPromotion(.queen, us, from, to),
+        .knight_promo_capture => b.undoPromotionCapture(.knight, us, from, to),
+        .bishop_promo_capture => b.undoPromotionCapture(.bishop, us, from, to),
+        .rook_promo_capture => b.undoPromotionCapture(.rook, us, from, to),
+        .queen_promo_capture => b.undoPromotionCapture(.queen, us, from, to),
+    }
+
+    b.state = b.history.pop();
 
     return;
+}
+
+inline fn undoPromotion(b: *Board, comptime piece: t.Piece, us: t.Side, from: t.Square, to: t.Square) void {
+    b.removePiece(us, piece, to);
+    b.setPiece(us, .pawn, from);
+}
+
+inline fn undoPromotionCapture(b: *Board, comptime piece: t.Piece, us: t.Side, from: t.Square, to: t.Square) void {
+    b.undoPromotion(piece, us, from, to);
+    b.setPiece(us.opposite(), b.state.captured.?, to);
 }
 
 pub fn setPiece(b: *Board, side: t.Side, piece: t.Piece, square: t.Square) void {
