@@ -42,10 +42,8 @@ pub fn knightMoves(ctx: *const Context, moves: *Move.List) void {
 
 pub fn kingMoves(ctx: *const Context, moves: *Move.List) void {
     const from = ctx.board.sidePiece(ctx.us, .king).firstSquare().?;
-    var king_moves = attacks.king(from).and_(ctx.free);
-    while (king_moves.pop()) |to| {
-        moves.push(.{ .from = from, .to = to, .kind = .quiet });
-    }
+    const king_moves = attacks.king(from).and_(ctx.free);
+    ctx.addMoves(moves, from, king_moves);
 
     switch (ctx.us) {
         inline else => |s| {
