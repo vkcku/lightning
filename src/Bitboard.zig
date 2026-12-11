@@ -53,8 +53,12 @@ pub fn isSet(bb: Bitboard, sq: t.Square) bool {
     return bb.bitset.isSet(@backingInt(sq));
 }
 
-pub fn not(bb: Bitboard) Bitboard {
-    return .{ .bitset = bb.bitset.complement() };
+pub fn firstSquare(bb: Bitboard) ?t.Square {
+    if (bb.bitset.findFirstSet()) |sq| {
+        return @fromBackingInt(@truncate(sq));
+    }
+
+    return null;
 }
 
 /// Return the first occupied square, if any and mark it as unocuppied.
@@ -73,6 +77,10 @@ pub fn and_(bb: Bitboard, other: Bitboard) Bitboard {
 
 pub fn or_(bb: Bitboard, other: Bitboard) Bitboard {
     return .{ .bitset = bb.bitset.unionWith(other.bitset) };
+}
+
+pub fn not(bb: Bitboard) Bitboard {
+    return .{ .bitset = bb.bitset.complement() };
 }
 
 pub fn count(bb: Bitboard) usize {
