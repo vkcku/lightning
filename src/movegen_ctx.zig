@@ -32,6 +32,14 @@ pub fn init(b: *const Board) Context {
     };
 }
 
+pub fn knightMoves(ctx: *const Context, moves: *Move.List) void {
+    var knights = ctx.board.sidePiece(ctx.us, .knight);
+    while (knights.pop()) |from| {
+        const knight_moves = attacks.knight(from);
+        ctx.addMoves(moves, from, knight_moves);
+    }
+}
+
 pub fn kingMoves(ctx: *const Context, moves: *Move.List) void {
     const from = ctx.board.sidePiece(ctx.us, .king).firstSquare().?;
     var king_moves = attacks.king(from).and_(ctx.free);
@@ -86,4 +94,16 @@ inline fn castling(ctx: *const Context, comptime side: t.Side, comptime is_kings
         .to = comptime t.Square.h1.toRank(side.rank(.one)),
         .kind = comptime if (is_kingside) .king_castle else .queen_castle,
     });
+}
+
+fn addMoves(ctx: *const Context, moves: *Move.List, from: t.Square, moves_bb: Bitboard) void {
+    var quiet = moves_bb.and_(ctx.free);
+    while (quiet.pop()) |to| {
+        moves.push(.{ .from = from, .to = to, .kind = .quiet });
+    }
+
+    var captures = moves_bb.and_(ctx.them_bb);
+    while (captures.pop()) |to| {
+        moves.push(.{ .from = from, .to = to, .kind = .capture });
+    }
 }
