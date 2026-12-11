@@ -90,6 +90,10 @@ pub const Rank = enum {
 
     pub const values = std.enums.values(Rank);
 
+    pub fn notation(r: Rank) u8 {
+        return '1' + @as(u8, @backingInt(r));
+    }
+
     pub fn fromNotation(c: u8) ?Rank {
         return std.enums.fromInt(Rank, c - '0');
     }
@@ -109,6 +113,10 @@ pub const File = enum {
 
     pub fn fromNotation(c: u8) ?File {
         return std.enums.fromInt(File, c - 'a');
+    }
+
+    pub fn notation(f: File) u8 {
+        return 'a' + @as(u8, @backingInt(f));
     }
 };
 
@@ -141,13 +149,17 @@ pub const Square = enum(u6) {
         return @fromBackingInt(@as(u6, @backingInt(r)) * 8 + @as(u6, @backingInt(f)));
     }
 
-    pub fn fromNotation(notation: []const u8) ?Square {
-        if (notation.len < 2) return null;
+    pub fn fromNotation(s: []const u8) ?Square {
+        if (s.len < 2) return null;
 
-        const r = Rank.fromNotation(notation[1]) orelse return null;
-        const f = File.fromNotation(notation[0]) orelse return null;
+        const r = Rank.fromNotation(s[1]) orelse return null;
+        const f = File.fromNotation(s[0]) orelse return null;
 
         return .init(r, f);
+    }
+
+    pub fn notation(sq: Square) [2]u8 {
+        return [2]u8{ sq.file().notation(), sq.rank().notation() };
     }
 
     pub fn rank(sq: Square) Rank {

@@ -57,6 +57,7 @@
         name = "lightning";
         packages = [
           # keep-sorted start
+          pkgs.stockfish
           pkgs.zig
           pkgs.zls
           treefmt

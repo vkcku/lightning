@@ -22,6 +22,23 @@ pub fn build(b: *std.Build) void {
         run_step.dependOn(&run_exe.step);
     }
 
+    // run perft debug
+    {
+        const perft_debug_exe = b.addExecutable(.{
+            .name = "lightning-perft-debug",
+            .root_module = b.createModule(.{
+                .root_source_file = b.path("src/main_perft_debug.zig"),
+                .target = target,
+                .optimize = optimize,
+            }),
+        });
+        const run_exe = b.addRunArtifact(perft_debug_exe);
+        run_exe.addPassthruArgs();
+
+        const run_step = b.step("perft-debug", "Run the perft debugger");
+        run_step.dependOn(&run_exe.step);
+    }
+
     // tests
     {
         const test_exe = b.addTest(.{
