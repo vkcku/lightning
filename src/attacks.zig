@@ -5,7 +5,7 @@ const Bitboard = @import("Bitboard.zig");
 
 const KING_ATTACKS = blk: {
     @setEvalBranchQuota(120_000);
-    
+
     var attacks: std.EnumArray(t.Square, Bitboard) = .initUndefined();
 
     for (t.Square.values) |sq| {

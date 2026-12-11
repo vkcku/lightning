@@ -294,9 +294,20 @@ pub fn sidePiece(b: *const Board, side: t.Side, piece: t.Piece) Bitboard {
     return b.sides.getPtrConst(side).and_(b.pieces.getPtrConst(piece).*);
 }
 
-fn sideInCheck(b: *const Board, side: t.Side) bool {
+pub fn sideInCheck(b: *const Board, side: t.Side) bool {
     _ = b;
     _ = side;
+
+    // TODO: Implement this.
+    return false;
+}
+
+/// Report if the given square is attacked. The given side is considered to be
+/// "us" i.e. the defending side.
+pub fn isAttacked(b: *const Board, side: t.Side, square: t.Square) bool {
+    _ = b;
+    _ = side;
+    _ = square;
 
     // TODO: Implement this.
     return false;

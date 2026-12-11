@@ -174,6 +174,10 @@ pub const Square = enum(u6) {
         return @fromBackingInt(@truncate(f));
     }
 
+    pub fn toRank(sq: Square, r: Rank) Square {
+        return .init(r, sq.file());
+    }
+
     pub const values = std.enums.values(Square);
 };
 
