@@ -15,6 +15,19 @@ pub const Direction = enum {
     southwest,
 
     pub const values = std.enums.values(Direction);
+
+    pub fn opposite(dir: Direction) Direction {
+        return switch (dir) {
+            .north => .south,
+            .south => .north,
+            .east => .west,
+            .west => .east,
+            .northwest => .southeast,
+            .northeast => .southwest,
+            .southwest => .northeast,
+            .southeast => .northwest,
+        };
+    }
 };
 
 pub const Side = enum {
@@ -22,6 +35,27 @@ pub const Side = enum {
     black,
 
     pub const values = std.enums.values(Side);
+
+    pub fn forward(s: Side) Direction {
+        return switch (s) {
+            .white => .north,
+            .black => .south,
+        };
+    }
+
+    pub fn backward(s: Side) Direction {
+        return switch (s) {
+            .white => .south,
+            .black => .north,
+        };
+    }
+
+    pub fn pawnCaptures(s: Side) [2]Direction {
+        return switch (s) {
+            .white => [2]Direction{ .northeast, .northwest },
+            .black => [2]Direction{ .southeast, .southwest },
+        };
+    }
 
     pub fn opposite(s: Side) Side {
         return switch (s) {
@@ -176,6 +210,18 @@ pub const Square = enum(u6) {
 
     pub fn toRank(sq: Square, r: Rank) Square {
         return .init(r, sq.file());
+    }
+
+    pub fn shift(sq: Square, comptime dir: Direction) Square {
+        return switch (dir) {
+            .north => @fromBackingInt(@backingInt(sq) + 8),
+            .south => @fromBackingInt(@backingInt(sq) - 8),
+            .northeast => @fromBackingInt(@backingInt(sq) + 9),
+            .northwest => @fromBackingInt(@backingInt(sq) + 7),
+            .southeast => @fromBackingInt(@backingInt(sq) - 7),
+            .southwest => @fromBackingInt(@backingInt(sq) - 9),
+            else => @compileError("cannot shift square in direction: " ++ @tagName(dir)),
+        };
     }
 
     pub const values = std.enums.values(Square);

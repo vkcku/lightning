@@ -7,4 +7,5 @@ pub fn generate(b: *const Board, moves: *Move.List) void {
     const ctx = Context.init(b);
     ctx.kingMoves(moves);
     ctx.knightMoves(moves);
+    ctx.pawnMoves(moves);
 }
