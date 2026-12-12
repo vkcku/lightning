@@ -35,6 +35,23 @@ pub fn init(b: *const Board) Context {
     };
 }
 
+pub fn slidingPieceMoves(ctx: *const Context, moves: *Move.List) void {
+    inline for (&[_]t.Piece{ .rook, .bishop, .queen }) |p| {
+        var piece = ctx.board.sidePiece(ctx.us, p);
+        while (piece.pop()) |from| {
+            const rook_moves = attacks.slidingPiece(p, from, ctx.occupancy);
+
+            const quiet = rook_moves.and_(ctx.free);
+            ctx.addMoves(moves, from, quiet);
+
+            var captures = rook_moves.and_(ctx.them_bb);
+            while (captures.pop()) |to| {
+                moves.push(.{ .from = from, .to = to, .kind = .capture });
+            }
+        }
+    }
+}
+
 pub fn pawnMoves(ctx: *const Context, moves: *Move.List) void {
     switch (ctx.us) {
         inline else => |s| ctx.generatePawnMoves(s, moves),

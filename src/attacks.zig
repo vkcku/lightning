@@ -60,3 +60,46 @@ const KNIGHT_ATTACKS = blk: {
 pub fn knight(square: t.Square) Bitboard {
     return KNIGHT_ATTACKS.getPtrConst(square).*;
 }
+
+pub fn rook(square: t.Square, occupancy: Bitboard) Bitboard {
+    return slidingPieceMoves(&[_]t.Direction{ .north, .south, .east, .west }, square, occupancy);
+}
+
+pub fn bishop(square: t.Square, occupancy: Bitboard) Bitboard {
+    return slidingPieceMoves(&[_]t.Direction{ .northeast, .southeast, .southeast, .southwest }, square, occupancy);
+}
+
+pub fn queen(square: t.Square, occupancy: Bitboard) Bitboard {
+    return rook(square, occupancy).or_(bishop(square, occupancy));
+}
+
+pub fn slidingPiece(comptime p: t.Piece, square: t.Square, occupancy: Bitboard) Bitboard {
+    return switch (p) {
+        .rook => rook(square, occupancy),
+        .bishop => bishop(square, occupancy),
+        .queen => queen(square, occupancy),
+        else => @compileError("not a sliding piece: " ++ @tagName(p)),
+    };
+}
+
+fn slidingPieceMoves(comptime directions: []const t.Direction, square: t.Square, occupancy: Bitboard) Bitboard {
+    // TODO: Implement PEXT based lookup table.
+    // TODO: Implement magic bitboards.
+    var bb = Bitboard{};
+
+    inline for (directions) |dir| {
+        var curr = Bitboard.initSquare(square).shift(dir);
+
+        while (true) : (curr = curr.shift(dir)) {
+            const reached_edge = curr.isEmpty();
+            if (reached_edge) break;
+
+            bb = bb.or_(curr);
+
+            const found_blocker = curr.and_(occupancy).isNotEmpty();
+            if (found_blocker) break;
+        }
+    }
+
+    return bb;
+}

@@ -8,4 +8,5 @@ pub fn generate(b: *const Board, moves: *Move.List) void {
     ctx.kingMoves(moves);
     ctx.knightMoves(moves);
     ctx.pawnMoves(moves);
+    ctx.slidingPieceMoves(moves);
 }
