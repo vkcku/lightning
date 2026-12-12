@@ -121,6 +121,16 @@ pub fn main(init: std.process.Init) !void {
     const fen =
         if (streql(args[1], "start"))
             perft.FEN_STARTING_POSITION
+        else if (streql(args[1], "kiwipete"))
+            perft.FEN_KIWIPETE
+        else if (streql(args[1], "pos3"))
+            perft.FEN_POSITION_3
+        else if (streql(args[1], "pos4"))
+            perft.FEN_POSITION_4
+        else if (streql(args[1], "pos5"))
+            perft.FEN_POSITION_5
+        else if (streql(args[1], "pos6"))
+            perft.FEN_POSITION_6
         else
             args[1];
 

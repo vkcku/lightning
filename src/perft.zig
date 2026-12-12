@@ -53,40 +53,90 @@ pub fn divide(b: *Board, depth: u16) DivideResults {
 }
 
 pub const FEN_STARTING_POSITION = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+pub const FEN_KIWIPETE = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1";
+pub const FEN_POSITION_3 = "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1";
+pub const FEN_POSITION_4 = "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1";
+pub const FEN_POSITION_5 = "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8";
+pub const FEN_POSITION_6 = "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10";
 
-test "perft" {
-    const InnerCase = struct {
-        depth: u16,
-        nodes: u64,
-    };
+const TestCase = struct {
+    depth: u16,
+    nodes: u64,
+};
 
-    const Case = struct {
-        fen: []const u8,
-        inner_cases: []const InnerCase,
-    };
-
-    const cases = &[_]Case{
-        .{
-            .fen = FEN_STARTING_POSITION,
-            .inner_cases = &[_]InnerCase{
-                .{
-                    .depth = 1,
-                    .nodes = 20,
-                },
-            },
-        },
-    };
-
+fn runPerftCases(fen: []const u8, cases: []const TestCase) !void {
     for (cases) |tc| {
-        for (tc.inner_cases) |inner_tc| {
-            var b: Board = .{};
-            try fenstring.parseInto(&b, tc.fen);
-            const got = perft(&b, inner_tc.depth);
-            testing.expectEqual(inner_tc.nodes, got) catch |err| {
-                testing.failPrint("fen = {s}; depth = {d};\n", .{ tc.fen, inner_tc.depth });
+        var b: Board = .{};
+        try fenstring.parseInto(&b, fen);
+        const got = perft(&b, tc.depth);
+        testing.expectEqual(tc.nodes, got) catch |err| {
+            testing.failPrint("fen = {s}; depth = {d};\n", .{ fen, tc.depth });
 
-                return err;
-            };
-        }
+            return err;
+        };
     }
+}
+
+test "perft starting position" {
+    try runPerftCases(FEN_STARTING_POSITION, &.{
+        .{ .depth = 1, .nodes = 20 },
+        .{ .depth = 2, .nodes = 400 },
+        .{ .depth = 3, .nodes = 8_902 },
+        .{ .depth = 4, .nodes = 197_281 },
+        .{ .depth = 5, .nodes = 4_865_609 },
+        .{ .depth = 6, .nodes = 119_060_324 },
+    });
+}
+
+test "perft kiwipete" {
+    try runPerftCases(FEN_KIWIPETE, &.{
+        .{ .depth = 1, .nodes = 48 },
+        .{ .depth = 2, .nodes = 2_039 },
+        .{ .depth = 3, .nodes = 97_862 },
+        .{ .depth = 4, .nodes = 4_085_603 },
+        .{ .depth = 5, .nodes = 193_690_690 },
+    });
+}
+
+test "perft position 3" {
+    try runPerftCases(FEN_POSITION_3, &.{
+        .{ .depth = 1, .nodes = 14 },
+        .{ .depth = 2, .nodes = 191 },
+        .{ .depth = 3, .nodes = 2_812 },
+        .{ .depth = 4, .nodes = 43_238 },
+        .{ .depth = 5, .nodes = 674_624 },
+        .{ .depth = 6, .nodes = 11_030_083 },
+        .{ .depth = 7, .nodes = 178_633_661 },
+    });
+}
+
+test "perft position 4" {
+    try runPerftCases(FEN_POSITION_4, &.{
+        .{ .depth = 1, .nodes = 6 },
+        .{ .depth = 2, .nodes = 264 },
+        .{ .depth = 3, .nodes = 9_467 },
+        .{ .depth = 4, .nodes = 422_333 },
+        .{ .depth = 5, .nodes = 15_833_292 },
+        .{ .depth = 6, .nodes = 706_045_033 },
+    });
+}
+
+test "perft position 5" {
+    try runPerftCases(FEN_POSITION_5, &.{
+        .{ .depth = 1, .nodes = 44 },
+        .{ .depth = 2, .nodes = 1_486 },
+        .{ .depth = 3, .nodes = 62_379 },
+        .{ .depth = 4, .nodes = 2_103_487 },
+        .{ .depth = 5, .nodes = 89_941_194 },
+    });
+}
+
+test "perft position 6" {
+    try runPerftCases(FEN_POSITION_6, &.{
+        .{ .depth = 1, .nodes = 46 },
+        .{ .depth = 2, .nodes = 2_079 },
+        .{ .depth = 3, .nodes = 89_890 },
+        .{ .depth = 4, .nodes = 3_894_594 },
+        .{ .depth = 5, .nodes = 164_075_551 },
+    });
 }
