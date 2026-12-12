@@ -2,6 +2,7 @@ const std = @import("std");
 const assert = std.debug.assert;
 const builtin = @import("builtin");
 
+const attacks = @import("attacks.zig");
 const Bitboard = @import("Bitboard.zig");
 const Move = @import("move.zig").Move;
 const stdx = @import("stdx.zig");
@@ -359,22 +360,41 @@ pub fn sidePiece(b: *const Board, side: t.Side, piece: t.Piece) Bitboard {
 }
 
 pub fn sideInCheck(b: *const Board, side: t.Side) bool {
-    _ = b;
-    _ = side;
+    const king_square = b.sidePiece(side, .king).firstSquare().?;
 
-    // TODO: Implement this.
-    return false;
+    return b.isAttacked(side, king_square);
 }
 
 /// Report if the given square is attacked. The given side is considered to be
 /// "us" i.e. the defending side.
 pub fn isAttacked(b: *const Board, side: t.Side, square: t.Square) bool {
-    _ = b;
-    _ = side;
-    _ = square;
+    return b.attackers(side, square).isNotEmpty();
+}
 
-    // TODO: Implement this.
-    return false;
+fn attackers(b: *const Board, side: t.Side, square: t.Square) Bitboard {
+    const them = side.opposite();
+    const occupancy = b.sides.getPtrConst(.white).or_(b.sides.getPtrConst(.black).*);
+
+    const pawn_attacks = attacks.pawn(side, square).and_(b.sidePiece(them, .pawn));
+
+    const knight_attacks = attacks.knight(square).and_(b.sidePiece(them, .knight));
+
+    const bishop_attacks_maybe = attacks.bishop(square, occupancy);
+    const bishop_attacks = bishop_attacks_maybe.and_(b.sidePiece(them, .bishop));
+
+    const rook_attacks_maybe = attacks.rook(square, occupancy);
+    const rook_attacks = rook_attacks_maybe.and_(b.sidePiece(them, .rook));
+
+    const queen_attacks = rook_attacks_maybe.or_(bishop_attacks_maybe).and_(b.sidePiece(them, .queen));
+
+    const king_attacks = attacks.king(square).and_(b.sidePiece(them, .king));
+
+    return pawn_attacks
+        .or_(knight_attacks)
+        .or_(rook_attacks)
+        .or_(bishop_attacks)
+        .or_(queen_attacks)
+        .or_(king_attacks);
 }
 
 /// Return the piece at the given square for the given side.
@@ -421,8 +441,7 @@ inline fn checkInvariantsMaybe(b: *const Board) void {
 /// panics with `std.debug.panic`. To check the invariants only if it's
 /// enabled, see `checkInvariantsMaybe`.
 noinline fn checkInvariants(b: *const Board) void {
-    // TODO: Check the side that just moved is not in check.
-
+    invariant(b.sideInCheck(b.state.active.opposite()) == false);
     invariant(b.state.zobrist_key == b.zobristKey());
 
     // piece counts

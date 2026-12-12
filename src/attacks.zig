@@ -3,6 +3,29 @@ const std = @import("std");
 const t = @import("types.zig");
 const Bitboard = @import("Bitboard.zig");
 
+const PAWN_ATTACKS = blk: {
+    @setEvalBranchQuota(60_000);
+
+    var attacks: std.EnumArray(t.Side, std.EnumArray(t.Square, Bitboard)) = .initUndefined();
+
+    for (t.Side.values) |s| {
+        for (t.Square.values) |sq| {
+            const sq_bb = Bitboard.initSquare(sq);
+            var bb = Bitboard{};
+            for (s.pawnCaptures()) |dir| {
+                bb = bb.or_(sq_bb.shift(dir));
+            }
+            attacks.getPtr(s).set(sq, bb);
+        }
+    }
+
+    break :blk attacks;
+};
+
+pub fn pawn(side: t.Side, square: t.Square) Bitboard {
+    return PAWN_ATTACKS.getPtrConst(side).getPtrConst(square).*;
+}
+
 const KING_ATTACKS = blk: {
     @setEvalBranchQuota(120_000);
 
