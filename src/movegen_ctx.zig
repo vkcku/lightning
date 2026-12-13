@@ -135,7 +135,7 @@ pub fn knightMoves(ctx: *const Context, moves: *Move.List) void {
 
 pub fn kingMoves(ctx: *const Context, moves: *Move.List) void {
     const from = ctx.board.sidePiece(ctx.us, .king).firstSquare().?;
-    const king_moves = attacks.king(from).and_(ctx.free);
+    const king_moves = attacks.king(from);
     ctx.addMoves(moves, from, king_moves);
 
     switch (ctx.us) {
