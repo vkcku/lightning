@@ -213,6 +213,8 @@ fn makeMoveUnsafe(b: *Board, move: Move) void {
 inline fn makePromotion(b: *Board, comptime piece: t.Piece, us: t.Side, from: t.Square, to: t.Square) void {
     assert(piece != .king);
     assert(piece != .pawn);
+    assert(from.rank() == us.rank(.seven));
+    assert(to.rank() == us.rank(.eight));
 
     b.removePiece(us, .pawn, from);
     b.setPiece(us, piece, to);

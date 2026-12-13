@@ -80,9 +80,12 @@ fn generatePawnMoves(ctx: *const Context, comptime side: t.Side, moves: *Move.Li
         moves.push(.{ .from = from, .to = to, .kind = .double_pawn_push });
     }
 
-    var promos = pawns.and_(rank_seven_bb).shift(.north).and_(ctx.free);
+    var promos = pawns.and_(rank_seven_bb).shift(forward).and_(ctx.free);
     while (promos.pop()) |to| {
         const from = to.shift(backward);
+        assert(to.rank() == side.rank(.eight));
+        assert(from.rank() == side.rank(.seven));
+
         moves.push(.{ .from = from, .to = to, .kind = .knight_promo });
         moves.push(.{ .from = from, .to = to, .kind = .bishop_promo });
         moves.push(.{ .from = from, .to = to, .kind = .rook_promo });
@@ -96,6 +99,9 @@ fn generatePawnMoves(ctx: *const Context, comptime side: t.Side, moves: *Move.Li
         var promo_captures = captures.and_(rank_eight_bb);
         while (promo_captures.pop()) |to| {
             const from = to.shift(dir.opposite());
+            assert(to.rank() == side.rank(.eight));
+            assert(from.rank() == side.rank(.seven));
+
             moves.push(.{ .from = from, .to = to, .kind = .knight_promo_capture });
             moves.push(.{ .from = from, .to = to, .kind = .bishop_promo_capture });
             moves.push(.{ .from = from, .to = to, .kind = .rook_promo_capture });
