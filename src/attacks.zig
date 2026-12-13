@@ -89,7 +89,7 @@ pub fn rook(square: t.Square, occupancy: Bitboard) Bitboard {
 }
 
 pub fn bishop(square: t.Square, occupancy: Bitboard) Bitboard {
-    return slidingPieceMoves(&[_]t.Direction{ .northeast, .southeast, .southeast, .southwest }, square, occupancy);
+    return slidingPieceMoves(&[_]t.Direction{ .northeast, .northwest, .southeast, .southwest }, square, occupancy);
 }
 
 pub fn queen(square: t.Square, occupancy: Bitboard) Bitboard {
