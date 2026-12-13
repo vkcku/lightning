@@ -225,6 +225,7 @@ inline fn makePromotionCapture(b: *Board, comptime piece: t.Piece, us: t.Side, t
     b.removePiece(them, captured, to);
     b.makePromotion(piece, us, from, to);
 
+    b.state.captured = captured;
     b.updateCastling(to);
 }
 
