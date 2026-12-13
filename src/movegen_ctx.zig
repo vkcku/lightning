@@ -165,7 +165,7 @@ inline fn castling(ctx: *const Context, comptime side: t.Side, comptime is_kings
         }
     }
 
-    const king_transit_squares = comptime [2]t.Square{ .f1, .g1 };
+    const king_transit_squares = comptime if (is_kingside) [2]t.Square{ .f1, .g1 } else [2]t.Square{ .d1, .c1 };
     const rook_transit_squares = comptime if (is_kingside) king_transit_squares else [3]t.Square{ .b1, .c1, .d1 };
     const mask = comptime blk: {
         var bb = Bitboard{};
