@@ -61,6 +61,7 @@ pub fn build(b: *std.Build) void {
                 .target = target,
                 .optimize = optimize,
             }),
+            .filters = &[_][]const u8{"perft"},
         });
         const test_run = b.addRunArtifact(test_exe);
         const test_step = b.step("test-perft", "Run the perft tests");
