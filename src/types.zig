@@ -129,7 +129,7 @@ pub const Rank = enum {
     }
 
     pub fn fromNotation(c: u8) ?Rank {
-        return std.enums.fromInt(Rank, c - '0');
+        return std.enums.fromInt(Rank, c - '1');
     }
 };
 
