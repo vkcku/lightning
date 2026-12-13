@@ -55,16 +55,31 @@ pub fn build(b: *std.Build) void {
 
     // perft tests
     {
-        const test_exe = b.addTest(.{
-            .root_module = b.createModule(.{
-                .root_source_file = b.path("src/perft.zig"),
-                .target = target,
-                .optimize = optimize,
-            }),
-            .filters = &[_][]const u8{"perft"},
+        const test_module = b.createModule(.{
+            .root_source_file = b.path("src/perft.zig"),
+            .target = target,
+            .optimize = optimize,
         });
-        const test_run = b.addRunArtifact(test_exe);
         const test_step = b.step("test-perft", "Run the perft tests");
-        test_step.dependOn(&test_run.step);
+
+        const positions = [_][]const u8{
+            "starting",
+            "kiwipete",
+            "position 3",
+            "position 4",
+            "position 5",
+            "position 6",
+        };
+        var test_cases: [positions.len]*std.Build.Step.Compile = undefined;
+        var test_runs: [positions.len]*std.Build.Step.Run = undefined;
+
+        inline for (0.., positions) |i, pos| {
+            test_cases[i] = b.addTest(.{
+                .root_module = test_module,
+                .filters = &[_][]const u8{"perft " ++ pos},
+            });
+            test_runs[i] = b.addRunArtifact(test_cases[i]);
+            test_step.dependOn(&test_runs[i].step);
+        }
     }
 }
