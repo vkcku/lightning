@@ -178,13 +178,28 @@ pub fn main(init: std.process.Init) !void {
             if (strip(line).len == 0) continue;
 
             // expected format: <from><to>: <nodes>
+            const colon_index = std.mem.findScalar(u8, line, ':').?;
+            const notation = line[0..colon_index];
+            const nodes = line[colon_index + 1 ..];
+            const kind: @TypeOf(moves.items[0].kind) = switch (notation.len) {
+                4 => .quiet,
+                5 => switch (notation[4]) {
+                    'n' => .knight_promo,
+                    'b' => .bishop_promo,
+                    'r' => .rook_promo,
+                    'q' => .queen_promo,
+                    else => std.debug.panic("unexpected promotion: {s}", .{notation}),
+                },
+                else => std.debug.panic("unexpected notation character length: {s}", .{notation}),
+            };
+
             sf_results.push(.{
                 .move = .{
-                    .from = t.Square.fromNotation(line[0..2]).?,
-                    .to = t.Square.fromNotation(line[2..4]).?,
-                    .kind = .quiet,
+                    .from = t.Square.fromNotation(notation[0..2]).?,
+                    .to = t.Square.fromNotation(notation[2..4]).?,
+                    .kind = kind,
                 },
-                .nodes = try std.fmt.parseInt(u64, strip(line[5..]), 10),
+                .nodes = try std.fmt.parseInt(u64, strip(nodes), 10),
             });
         }
 
@@ -252,7 +267,15 @@ fn streql(a: []const u8, b: []const u8) bool {
 
 fn findMove(results: *const perft.DivideResults, move: perft.DivideMove) ?perft.DivideMove {
     for (results.constSlice()) |mv| {
-        if (mv.move.from == move.move.from and mv.move.to == move.move.to) return mv;
+        if (mv.move.from != move.move.from) continue;
+        if (mv.move.to != move.move.to) continue;
+        switch (move.move.kind) {
+            .bishop_promo, .bishop_promo_capture => if (mv.move.kind == .bishop_promo or mv.move.kind == .bishop_promo_capture) return mv,
+            .knight_promo, .knight_promo_capture => if (mv.move.kind == .knight_promo or mv.move.kind == .knight_promo_capture) return mv,
+            .rook_promo, .rook_promo_capture => if (mv.move.kind == .rook_promo or mv.move.kind == .rook_promo_capture) return mv,
+            .queen_promo, .queen_promo_capture => if (mv.move.kind == .queen_promo or mv.move.kind == .queen_promo_capture) return mv,
+            else => return mv,
+        }
     }
 
     return null;
