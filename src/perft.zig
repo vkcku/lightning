@@ -18,8 +18,8 @@ pub fn perft(b: *Board, depth: u16) u64 {
     for (moves.constSlice()) |move| {
         if (b.makeMove(move)) {
             nodes += perft(b, depth - 1);
+            b.undoMove(move);
         }
-        b.undoMove(move);
     }
 
     return nodes;
@@ -45,8 +45,8 @@ pub fn divide(b: *Board, depth: u16) DivideResults {
                 .move = move,
                 .nodes = perft(b, depth - 1),
             });
+            b.undoMove(move);
         }
-        b.undoMove(move);
     }
 
     return res;
