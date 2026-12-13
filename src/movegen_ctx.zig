@@ -180,9 +180,10 @@ inline fn castling(ctx: *const Context, comptime side: t.Side, comptime is_kings
         if (ctx.board.isAttacked(side, sq_adjusted)) return;
     }
 
+    const rank_one = comptime side.rank(.one);
     moves.push(.{
-        .from = comptime t.Square.e1.toRank(side.rank(.one)),
-        .to = comptime t.Square.h1.toRank(side.rank(.one)),
+        .from = comptime t.Square.e1.toRank(rank_one),
+        .to = comptime if (is_kingside) t.Square.g1.toRank(rank_one) else t.Square.c1.toRank(rank_one),
         .kind = comptime if (is_kingside) .king_castle else .queen_castle,
     });
 }
