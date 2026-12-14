@@ -18,7 +18,7 @@ pub fn build(b: *std.Build) void {
     // run step
     {
         const run_exe = b.addRunArtifact(exe);
-        const run_step = b.step("run", "run the engine");
+        const run_step = b.step("run", "Run the engine");
         run_step.dependOn(&run_exe.step);
     }
 
@@ -35,7 +35,7 @@ pub fn build(b: *std.Build) void {
         const run_exe = b.addRunArtifact(perft_debug_exe);
         run_exe.addPassthruArgs();
 
-        const run_step = b.step("perft-debug", "Run the perft debugger");
+        const run_step = b.step("perft:debug", "Run the perft debugger");
         run_step.dependOn(&run_exe.step);
     }
 
@@ -60,7 +60,7 @@ pub fn build(b: *std.Build) void {
             .target = target,
             .optimize = optimize,
         });
-        const test_step = b.step("test-perft", "Run the perft tests");
+        const test_step = b.step("test:perft", "Run the perft tests");
 
         const positions = [_][]const u8{
             "starting",
