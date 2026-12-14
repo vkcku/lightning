@@ -22,6 +22,12 @@ pub fn build(b: *std.Build) void {
         run_step.dependOn(&run_exe.step);
     }
 
+    // check step
+    {
+        const check_step = b.step("check", "Check the binary builds");
+        check_step.dependOn(&exe.step);
+    }
+
     // run perft debug
     {
         const perft_debug_exe = b.addExecutable(.{
