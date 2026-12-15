@@ -5,6 +5,8 @@ const t = @import("types.zig");
 
 pub const ParseError = error{Invalid};
 
+pub const STARTING_POSITION = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
 /// Return a new Board after parsing the given FEN string.
 pub fn parse(fen: []const u8) ParseError!Board {
     var b: Board = .{};

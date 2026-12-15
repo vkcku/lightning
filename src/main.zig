@@ -1,5 +1,14 @@
 const std = @import("std");
+const assert = std.debug.assert;
 
-pub fn main() void {
-    std.debug.print("hello, world\n", .{});
+const fenstring = @import("fenstring.zig");
+const search = @import("search.zig").search;
+
+pub fn main() !void {
+    var board = try fenstring.parse(fenstring.STARTING_POSITION);
+    if (search(&board, 4)) |move| {
+        assert(board.makeMove(move));
+    }
+
+    std.debug.print("{f}\n", .{board});
 }
