@@ -89,10 +89,10 @@ const State = struct {
 
 const check_invariants = builtin.optimize == .debug or builtin.optimize == .safe or builtin.is_test;
 
-pieces: std.EnumArray(t.Piece, Bitboard) = .initFill(Bitboard{}),
-sides: std.EnumArray(t.Side, Bitboard) = .initFill(Bitboard{}),
+pieces: std.EnumArray(t.Piece, Bitboard) = .initFill(.{}),
+sides: std.EnumArray(t.Side, Bitboard) = .initFill(.{}),
 state: State = .{},
-history: State.History = State.History{},
+history: State.History = .{},
 
 /// Initialize the board after the pieces have been set up. This also checks
 /// that the invariants all hold. If the invariants do not hold, this panics.
@@ -112,7 +112,7 @@ pub fn makeMove(b: *Board, move: Move) bool {
 
     // TODO: Optimize move legality check. This can be done even before making
     // the move removing the need for unecessary making and undoing moves.
-    if (b.sideInCheck(b.state.active.opposite())) {
+    if (b.inCheck(b.state.active.opposite())) {
         b.undoMoveInternal(move);
 
         return false;
@@ -358,12 +358,12 @@ fn movePiece(b: *Board, side: t.Side, piece: t.Piece, from: t.Square, to: t.Squa
     b.setPiece(side, piece, to);
 }
 
-pub fn sidePiece(b: *const Board, side: t.Side, piece: t.Piece) Bitboard {
+pub fn getPiece(b: *const Board, side: t.Side, piece: t.Piece) Bitboard {
     return b.sides.getPtrConst(side).and_(b.pieces.getPtrConst(piece).*);
 }
 
-pub fn sideInCheck(b: *const Board, side: t.Side) bool {
-    const king_square = b.sidePiece(side, .king).firstSquare().?;
+pub fn inCheck(b: *const Board, side: t.Side) bool {
+    const king_square = b.getPiece(side, .king).firstSquare().?;
 
     return b.isAttacked(side, king_square);
 }
@@ -371,26 +371,26 @@ pub fn sideInCheck(b: *const Board, side: t.Side) bool {
 /// Report if the given square is attacked. The given side is considered to be
 /// "us" i.e. the defending side.
 pub fn isAttacked(b: *const Board, side: t.Side, square: t.Square) bool {
-    return b.attackers(side, square).isNotEmpty();
+    return b.getAttackers(side, square).isNotEmpty();
 }
 
-fn attackers(b: *const Board, side: t.Side, square: t.Square) Bitboard {
+fn getAttackers(b: *const Board, side: t.Side, square: t.Square) Bitboard {
     const them = side.opposite();
     const occupancy = b.sides.getPtrConst(.white).or_(b.sides.getPtrConst(.black).*);
 
-    const pawn_attacks = attacks.pawn(side, square).and_(b.sidePiece(them, .pawn));
+    const pawn_attacks = attacks.pawn(side, square).and_(b.getPiece(them, .pawn));
 
-    const knight_attacks = attacks.knight(square).and_(b.sidePiece(them, .knight));
+    const knight_attacks = attacks.knight(square).and_(b.getPiece(them, .knight));
 
     const bishop_attacks_maybe = attacks.bishop(square, occupancy);
-    const bishop_attacks = bishop_attacks_maybe.and_(b.sidePiece(them, .bishop));
+    const bishop_attacks = bishop_attacks_maybe.and_(b.getPiece(them, .bishop));
 
     const rook_attacks_maybe = attacks.rook(square, occupancy);
-    const rook_attacks = rook_attacks_maybe.and_(b.sidePiece(them, .rook));
+    const rook_attacks = rook_attacks_maybe.and_(b.getPiece(them, .rook));
 
-    const queen_attacks = rook_attacks_maybe.or_(bishop_attacks_maybe).and_(b.sidePiece(them, .queen));
+    const queen_attacks = rook_attacks_maybe.or_(bishop_attacks_maybe).and_(b.getPiece(them, .queen));
 
-    const king_attacks = attacks.king(square).and_(b.sidePiece(them, .king));
+    const king_attacks = attacks.king(square).and_(b.getPiece(them, .king));
 
     return pawn_attacks
         .or_(knight_attacks)
@@ -421,7 +421,7 @@ fn zobristKey(b: *const Board) zobrist.Key {
 
     for (t.Side.values) |s| {
         for (t.Piece.values) |p| {
-            var piece_bb = b.sidePiece(s, p);
+            var piece_bb = b.getPiece(s, p);
             while (piece_bb.pop()) |sq| {
                 key ^= zobrist.pieceKey(s, p, sq);
             }
@@ -444,14 +444,14 @@ inline fn checkInvariantsMaybe(b: *const Board) void {
 /// panics with `std.debug.panic`. To check the invariants only if it's
 /// enabled, see `checkInvariantsMaybe`.
 noinline fn checkInvariants(b: *const Board) void {
-    invariant(b.sideInCheck(b.state.active.opposite()) == false);
+    invariant(b.inCheck(b.state.active.opposite()) == false);
     invariant(b.state.zobrist_key == b.zobristKey());
 
     // piece counts
     {
         for (t.Side.values) |s| {
             for (t.Piece.values) |p| {
-                const count = b.sidePiece(s, p).count();
+                const count = b.getPiece(s, p).count();
                 switch (p) {
                     .pawn => invariant(count <= 8),
                     .king => invariant(count == 1),
@@ -493,8 +493,8 @@ noinline fn checkInvariants(b: *const Board) void {
 
     // kings are not on adjacent squares
     {
-        const white_king = b.sidePiece(.white, .king);
-        const black_king = b.sidePiece(.black, .king);
+        const white_king = b.getPiece(.white, .king);
+        const black_king = b.getPiece(.black, .king);
 
         var white_king_adjacent_bb = white_king;
         inline for (t.Direction.values) |dir| {

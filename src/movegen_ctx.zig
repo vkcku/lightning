@@ -37,7 +37,7 @@ pub fn init(b: *const Board) Context {
 
 pub fn slidingPieceMoves(ctx: *const Context, moves: *Move.List) void {
     inline for (&[_]t.Piece{ .rook, .bishop, .queen }) |p| {
-        var piece = ctx.board.sidePiece(ctx.us, p);
+        var piece = ctx.board.getPiece(ctx.us, p);
         while (piece.pop()) |from| {
             const rook_moves = attacks.slidingPiece(p, from, ctx.occupancy);
 
@@ -66,7 +66,7 @@ fn generatePawnMoves(ctx: *const Context, comptime side: t.Side, moves: *Move.Li
     const rank_three_bb = comptime Bitboard.initRank(side.rank(.three));
     const rank_seven_bb = comptime Bitboard.initRank(side.rank(.seven));
 
-    const pawns = ctx.board.sidePiece(ctx.us, .pawn);
+    const pawns = ctx.board.getPiece(ctx.us, .pawn);
     var single_pushes = pawns.and_(rank_seven_bb.not()).shift(forward).and_(ctx.free);
     var double_pushes = single_pushes.and_(rank_three_bb).shift(forward).and_(ctx.free);
 
@@ -132,7 +132,7 @@ fn generatePawnMoves(ctx: *const Context, comptime side: t.Side, moves: *Move.Li
 }
 
 pub fn knightMoves(ctx: *const Context, moves: *Move.List) void {
-    var knights = ctx.board.sidePiece(ctx.us, .knight);
+    var knights = ctx.board.getPiece(ctx.us, .knight);
     while (knights.pop()) |from| {
         const knight_moves = attacks.knight(from);
         ctx.addMoves(moves, from, knight_moves);
@@ -140,7 +140,7 @@ pub fn knightMoves(ctx: *const Context, moves: *Move.List) void {
 }
 
 pub fn kingMoves(ctx: *const Context, moves: *Move.List) void {
-    const from = ctx.board.sidePiece(ctx.us, .king).firstSquare().?;
+    const from = ctx.board.getPiece(ctx.us, .king).firstSquare().?;
     const king_moves = attacks.king(from);
     ctx.addMoves(moves, from, king_moves);
 
@@ -179,7 +179,7 @@ inline fn castling(ctx: *const Context, comptime side: t.Side, comptime is_kings
 
     if (ctx.occupancy.and_(mask).isNotEmpty()) return;
 
-    if (ctx.board.sideInCheck(side)) return;
+    if (ctx.board.inCheck(side)) return;
 
     inline for (&king_transit_squares) |sq| {
         const sq_adjusted = sq.toRank(side.rank(.one));
