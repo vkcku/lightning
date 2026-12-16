@@ -3,6 +3,7 @@ const assert = std.debug.assert;
 const builtin = @import("builtin");
 
 const attacks = @import("attacks.zig");
+const movegen = @import("movegen.zig");
 const Bitboard = @import("Bitboard.zig");
 const Move = @import("move.zig").Move;
 const stdx = @import("stdx.zig");
@@ -10,6 +11,14 @@ const t = @import("types.zig");
 const zobrist = @import("zobrist.zig");
 
 const Board = @This();
+
+const GameOver = enum {
+    draw_by_halfmove,
+    draw_by_repitition,
+    stalemate,
+    white_win,
+    black_win,
+};
 
 const CastlingRights = packed struct(u4) {
     white_kingside: bool = false,
@@ -360,6 +369,50 @@ fn movePiece(b: *Board, side: t.Side, piece: t.Piece, from: t.Square, to: t.Squa
 
 pub fn getPiece(b: *const Board, side: t.Side, piece: t.Piece) Bitboard {
     return b.sides.getPtrConst(side).and_(b.pieces.getPtrConst(piece).*);
+}
+
+/// Report if the game is over. A null value implies the game is not over.
+pub fn isGameOver(b: *Board) ?GameOver {
+    // halfmove
+    {
+        if (b.state.halfmove_clock >= 50) return .draw_by_halfmove;
+    }
+
+    // check for repititions
+    {
+        const zobrist_key = b.state.zobrist_key;
+        var repititions: u8 = 0;
+        for (b.history.constSlice()) |*h| {
+            if (h.zobrist_key == zobrist_key) repititions += 1;
+        }
+
+        // TODO: Check for collisions.
+        if (repititions >= 3) return .draw_by_repitition;
+    }
+
+    {
+        // TODO: Implement a legal move generator to make this API nicer or
+        // maybe creating the legal move check API is enough instead?
+        var moves = Move.List{};
+        movegen.generate(b, &moves);
+
+        for (moves.constSlice()) |mv| {
+            if (b.makeMove(mv)) {
+                b.undoMove(mv);
+
+                return null;
+            }
+        }
+    }
+
+    if (b.inCheck(b.state.active)) {
+        return switch (b.state.active) {
+            .white => .black_win,
+            .black => .white_win,
+        };
+    }
+
+    return .stalemate;
 }
 
 pub fn inCheck(b: *const Board, side: t.Side) bool {
