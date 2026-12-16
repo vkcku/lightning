@@ -1,3 +1,5 @@
+const std = @import("std");
+
 const Board = @import("Board.zig");
 const t = @import("types.zig");
 
@@ -9,6 +11,14 @@ fn pieceValue(comptime piece: t.Piece) i32 {
         .rook => 500,
         .queen => 1_000,
         .king => 10_000,
+    };
+}
+
+/// The maximum score for the given side.
+pub fn maxScore(side: t.Side) i32 {
+    return switch (side) {
+        .white => std.math.maxInt(i32),
+        .black => std.math.minInt(i32) + 1,
     };
 }
 
