@@ -1,36 +1,37 @@
 const std = @import("std");
 
 pub fn build(b: *std.Build) void {
+    // build options
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
-    const exe = b.addExecutable(.{
-        .name = "lightning",
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("src/main.zig"),
-            .target = target,
-            .optimize = optimize,
-        }),
-    });
+    const build_steps = .{
+        .check = b.step("check", "Check if all the main executables compile"),
+        // currently this means nothing because there is no proper entry
+        // point but this is currently used for printf debugging etc.
+        .run = b.step("run", "Run the Lightning chess engine"),
+        .perft_debug = b.step("perft:debug", "Run the peft debugger"),
+        .@"test" = b.step("test", "Run all tests except the perft tests"),
+        .test_perft = b.step("test:perft", "Run the perft tests"),
+    };
 
-    b.installArtifact(exe);
-
-    // run step
     {
-        const run_exe = b.addRunArtifact(exe);
-        const run_step = b.step("run", "Run the engine");
-        run_step.dependOn(&run_exe.step);
+        const lightning = b.addExecutable(.{
+            .name = "lightning",
+            .root_module = b.createModule(.{
+                .root_source_file = b.path("src/main.zig"),
+                .target = target,
+                .optimize = optimize,
+            }),
+        });
+        const lightning_run = b.addRunArtifact(lightning);
+
+        build_steps.run.dependOn(&lightning_run.step);
+        build_steps.check.dependOn(&lightning.step);
     }
 
-    // check step
     {
-        const check_step = b.step("check", "Check the binary builds");
-        check_step.dependOn(&exe.step);
-    }
-
-    // run perft debug
-    {
-        const perft_debug_exe = b.addExecutable(.{
+        const perft_debug = b.addExecutable(.{
             .name = "lightning-perft-debug",
             .root_module = b.createModule(.{
                 .root_source_file = b.path("src/main_perft_debug.zig"),
@@ -38,14 +39,13 @@ pub fn build(b: *std.Build) void {
                 .optimize = optimize,
             }),
         });
-        const run_exe = b.addRunArtifact(perft_debug_exe);
-        run_exe.addPassthruArgs();
+        const perft_debug_run = b.addRunArtifact(perft_debug);
+        perft_debug_run.addPassthruArgs();
 
-        const run_step = b.step("perft:debug", "Run the perft debugger");
-        run_step.dependOn(&run_exe.step);
+        build_steps.perft_debug.dependOn(&perft_debug_run.step);
+        build_steps.check.dependOn(&perft_debug.step);
     }
 
-    // tests
     {
         const test_exe = b.addTest(.{
             .root_module = b.createModule(.{
@@ -55,18 +55,16 @@ pub fn build(b: *std.Build) void {
             }),
         });
         const test_run = b.addRunArtifact(test_exe);
-        const test_step = b.step("test", "Run the tests");
-        test_step.dependOn(&test_run.step);
+
+        build_steps.@"test".dependOn(&test_run.step);
     }
 
-    // perft tests
     {
         const test_module = b.createModule(.{
             .root_source_file = b.path("src/perft.zig"),
             .target = target,
             .optimize = optimize,
         });
-        const test_step = b.step("test:perft", "Run the perft tests");
 
         const positions = [_][]const u8{
             "starting",
@@ -85,7 +83,7 @@ pub fn build(b: *std.Build) void {
                 .filters = &[_][]const u8{"perft " ++ pos},
             });
             test_runs[i] = b.addRunArtifact(test_cases[i]);
-            test_step.dependOn(&test_runs[i].step);
+            build_steps.test_perft.dependOn(&test_runs[i].step);
         }
     }
 }
