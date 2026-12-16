@@ -31,8 +31,8 @@ pub fn evaluate(b: *const Board) i32 {
     var score: i32 = 0;
 
     inline for (t.Piece.values) |p| {
-        const white_count = @as(i32, @truncate(@as(isize, @bitCast(b.getPiece(.white, p).count()))));
-        const black_count = @as(i32, @truncate(@as(isize, @bitCast(b.getPiece(.white, p).count()))));
+        const white_count: i32 = @intCast(b.getPiece(.white, p).count());
+        const black_count: i32 = @intCast(b.getPiece(.black, p).count());
         score += (white_count - black_count) * pieceValue(p);
     }
 

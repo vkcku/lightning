@@ -83,8 +83,8 @@ pub fn not(bb: Bitboard) Bitboard {
     return .{ .bitset = bb.bitset.complement() };
 }
 
-pub fn count(bb: Bitboard) usize {
-    return bb.bitset.count();
+pub fn count(bb: Bitboard) u8 {
+    return @truncate(bb.bitset.count());
 }
 
 pub fn isEmpty(bb: Bitboard) bool {
