@@ -47,3 +47,8 @@ pub fn BoundedArray(comptime T: type, comptime buffer_capacity: u16) type {
         }
     };
 }
+
+/// Return `a - b`.
+pub fn subDuration(a: std.Io.Duration, b: std.Io.Duration) std.Io.Duration {
+    return .fromNanoseconds(a.nanoseconds - b.nanoseconds);
+}
