@@ -13,6 +13,7 @@ pub fn build(b: *std.Build) void {
         .perft_debug = b.step("perft:debug", "Run the peft debugger"),
         .@"test" = b.step("test", "Run all tests except the perft tests"),
         .test_perft = b.step("test:perft", "Run the perft tests"),
+        .test_compliance = b.step("test:compliance", "Run the compliance checks for the UCI engine"),
     };
 
     const stdx_module = b.createModule(.{
@@ -29,17 +30,11 @@ pub fn build(b: *std.Build) void {
 
     // main executable
     {
-        const lightning = b.addExecutable(.{
-            .name = "lightning",
-            .root_module = b.createModule(.{
-                .root_source_file = b.path("src/main.zig"),
-                .target = target,
-                .optimize = optimize,
-            }),
-        });
-        lightning.root_module.addImport("lightning", lightning_module);
-        lightning.root_module.addImport("stdx", stdx_module);
-
+        const lightning = buildLightning(
+            b,
+            .{ .lightning_module = lightning_module, .stdx_module = stdx_module },
+            .{ .target = target, .optimize = optimize },
+        );
         const lightning_run = b.addRunArtifact(lightning);
 
         build_steps.run.dependOn(&lightning_run.step);
@@ -107,4 +102,49 @@ pub fn build(b: *std.Build) void {
             build_steps.test_perft.dependOn(&test_runs[i].step);
         }
     }
+
+    {
+        const lightning = buildLightning(
+            b,
+            .{ .lightning_module = lightning_module, .stdx_module = stdx_module },
+            .{ .target = target, .optimize = optimize, .uci_compliance = true },
+        );
+
+        const run = b.addSystemCommand(&[_][]const u8{ "fastchess", "--compliance" });
+        run.addArtifactArg2(lightning, .{});
+
+        build_steps.test_compliance.dependOn(&run.step);
+    }
+}
+
+fn buildLightning(
+    b: *std.Build,
+    deps: struct {
+        lightning_module: *std.Build.Module,
+        stdx_module: *std.Build.Module,
+    },
+    options: struct {
+        target: std.Build.ResolvedTarget,
+        optimize: std.builtin.Optimize,
+        /// Whether the executable should be built for UCI compliance checks.
+        uci_compliance: bool = false,
+    },
+) *std.Build.Step.Compile {
+    const uci_options = b.addOptions();
+    uci_options.addOption(bool, "compliance", options.uci_compliance);
+
+    const exe = b.addExecutable(.{
+        .name = "lightning",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/main.zig"),
+            .target = options.target,
+            .optimize = options.optimize,
+        }),
+    });
+
+    exe.root_module.addImport("lightning", deps.lightning_module);
+    exe.root_module.addImport("stdx", deps.stdx_module);
+    exe.root_module.addOptions("uci_options", uci_options);
+
+    return exe;
 }

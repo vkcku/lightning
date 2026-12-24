@@ -57,6 +57,7 @@
         name = "lightning";
         packages = [
           # keep-sorted start
+          pkgs.fastchess
           pkgs.stockfish
           pkgs.zig
           pkgs.zls

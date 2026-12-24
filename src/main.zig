@@ -1,42 +1,20 @@
 const std = @import("std");
-const assert = std.debug.assert;
 
-const lightning = @import("lightning");
-const stdx = @import("stdx");
-
-const ONE_SECOND = 1;
-const ONE_MINUTE = 60 * ONE_SECOND;
+const Engine = @import("Engine.zig");
 
 pub fn main(init: std.process.Init) !void {
-    var board = try lightning.fenstring.parse(lightning.fenstring.STARTING_POSITION);
-    var white_time = std.Io.Duration.fromSeconds(ONE_MINUTE * 5);
-    var black_time = std.Io.Duration.fromSeconds(ONE_MINUTE * 5);
+    var stdin_buffer: [4096]u8 = undefined;
+    var stdin = std.Io.File.stdin().readerStreaming(init.io, &stdin_buffer);
 
-    while (board.isGameOver() == null) {
-        const active = board.state.active;
-        const start = std.Io.Timestamp.now(init.io, .boot);
-        var searcher = lightning.Searcher.init(
-            &board,
-            .{
-                .base_time_left = switch (active) {
-                    .white => white_time,
-                    .black => black_time,
-                },
-            },
-            init.io,
-        );
-        const res = searcher.search();
-        assert(board.makeMove(res.best_move.?));
-        const end = std.Io.Timestamp.now(init.io, .boot);
-        const time_taken = start.durationTo(end);
+    // smaller buffer is enough since the buffer is almost always flushed
+    // after every line
+    var stdout_buffer: [2048]u8 = undefined;
+    var stdout = std.Io.File.stdout().writerStreaming(init.io, &stdout_buffer);
 
-        switch (active) {
-            .white => white_time = stdx.subDuration(white_time, time_taken),
-            .black => black_time = stdx.subDuration(black_time, time_taken),
-        }
-
-        std.debug.print("{any}: {any} ({f})\n", .{ active, res, time_taken });
-    }
-
-    std.debug.print("status: {any}\n{f}\n", .{ board.isGameOver(), board });
+    var engine: Engine = .{
+        .io = init.io,
+        .stdin = &stdin.interface,
+        .stdout = &stdout.interface,
+    };
+    try engine.run();
 }

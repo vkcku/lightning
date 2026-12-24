@@ -7,7 +7,9 @@ const t = @import("types.zig");
 pub const Move = packed struct {
     from: t.Square,
     to: t.Square,
-    kind: enum(u4) {
+    kind: Kind,
+
+    pub const Kind = enum(u4) {
         quiet,
         double_pawn_push,
         king_castle,
@@ -22,7 +24,7 @@ pub const Move = packed struct {
         bishop_promo_capture,
         rook_promo_capture,
         queen_promo_capture,
-    },
+    };
 
     comptime {
         std.debug.assert(@sizeOf(Move) == 2);

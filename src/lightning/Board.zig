@@ -455,7 +455,7 @@ fn getAttackers(b: *const Board, side: t.Side, square: t.Square) Bitboard {
 }
 
 /// Return the piece at the given square for the given side.
-fn pieceAt(b: *const Board, side: t.Side, square: t.Square) ?t.Piece {
+pub fn pieceAt(b: *const Board, side: t.Side, square: t.Square) ?t.Piece {
     if (b.sides.getPtrConst(side).isSet(square) == false) return null;
 
     return b.pieceAtMust(square);

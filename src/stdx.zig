@@ -52,3 +52,25 @@ pub fn BoundedArray(comptime T: type, comptime buffer_capacity: u16) type {
 pub fn subDuration(a: std.Io.Duration, b: std.Io.Duration) std.Io.Duration {
     return .fromNanoseconds(a.nanoseconds - b.nanoseconds);
 }
+
+/// Strip all whitespace from the given string. Whitespace includes spaces,
+/// tabs and newlines.
+pub fn strip(s: []const u8) []const u8 {
+    return std.mem.trim(u8, s, &[_]u8{ ' ', '\t', '\n' });
+}
+
+/// Report if the given strings are equal.
+pub fn streql(a: []const u8, b: []const u8) bool {
+    return std.mem.eql(u8, a, b);
+}
+
+/// Get the union's enum type from the given string.
+pub fn stringToUnionEnum(comptime T: type, tag_name: []const u8) ?UnionEnum(T) {
+    const Tag = UnionEnum(T);
+
+    return std.meta.stringToEnum(Tag, tag_name);
+}
+
+fn UnionEnum(comptime T: type) type {
+    return @typeInfo(T).@"union".tag_type.?;
+}
