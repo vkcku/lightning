@@ -1,10 +1,10 @@
 const std = @import("std");
 const assert = std.debug.assert;
 
-const movegen = @import("movegen.zig");
-const eval = @import("eval.zig");
 const Board = @import("Board.zig");
+const eval = @import("eval.zig");
 const Move = @import("move.zig").Move;
+const movegen = @import("movegen.zig");
 
 const Searcher = @This();
 

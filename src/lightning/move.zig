@@ -1,6 +1,7 @@
 const std = @import("std");
 
-const stdx = @import("stdx.zig");
+const stdx = @import("stdx");
+
 const t = @import("types.zig");
 
 pub const Move = packed struct {

@@ -15,6 +15,19 @@ pub fn build(b: *std.Build) void {
         .test_perft = b.step("test:perft", "Run the perft tests"),
     };
 
+    const stdx_module = b.createModule(.{
+        .root_source_file = b.path("src/stdx.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    const lightning_module = b.createModule(.{
+        .root_source_file = b.path("src/lightning/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    lightning_module.addImport("stdx", stdx_module);
+
+    // main executable
     {
         const lightning = b.addExecutable(.{
             .name = "lightning",
@@ -24,12 +37,16 @@ pub fn build(b: *std.Build) void {
                 .optimize = optimize,
             }),
         });
+        lightning.root_module.addImport("lightning", lightning_module);
+        lightning.root_module.addImport("stdx", stdx_module);
+
         const lightning_run = b.addRunArtifact(lightning);
 
         build_steps.run.dependOn(&lightning_run.step);
         build_steps.check.dependOn(&lightning.step);
     }
 
+    // perft debug executable
     {
         const perft_debug = b.addExecutable(.{
             .name = "lightning-perft-debug",
@@ -39,6 +56,9 @@ pub fn build(b: *std.Build) void {
                 .optimize = optimize,
             }),
         });
+        perft_debug.root_module.addImport("lightning", lightning_module);
+        perft_debug.root_module.addImport("stdx", stdx_module);
+
         const perft_debug_run = b.addRunArtifact(perft_debug);
         perft_debug_run.addPassthruArgs();
 
@@ -49,7 +69,7 @@ pub fn build(b: *std.Build) void {
     {
         const test_exe = b.addTest(.{
             .root_module = b.createModule(.{
-                .root_source_file = b.path("src/test.zig"),
+                .root_source_file = b.path("src/lightning/test.zig"),
                 .target = target,
                 .optimize = optimize,
             }),
@@ -61,10 +81,11 @@ pub fn build(b: *std.Build) void {
 
     {
         const test_module = b.createModule(.{
-            .root_source_file = b.path("src/perft.zig"),
+            .root_source_file = b.path("src/lightning/perft.zig"),
             .target = target,
             .optimize = optimize,
         });
+        test_module.addImport("stdx", stdx_module);
 
         const positions = [_][]const u8{
             "starting",

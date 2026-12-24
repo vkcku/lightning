@@ -1,22 +1,21 @@
 const std = @import("std");
 const assert = std.debug.assert;
 
-const fenstring = @import("fenstring.zig");
-const Searcher = @import("Searcher.zig");
-const stdx = @import("stdx.zig");
+const lightning = @import("lightning");
+const stdx = @import("stdx");
 
 const ONE_SECOND = 1;
 const ONE_MINUTE = 60 * ONE_SECOND;
 
 pub fn main(init: std.process.Init) !void {
-    var board = try fenstring.parse(fenstring.STARTING_POSITION);
+    var board = try lightning.fenstring.parse(lightning.fenstring.STARTING_POSITION);
     var white_time = std.Io.Duration.fromSeconds(ONE_MINUTE * 5);
     var black_time = std.Io.Duration.fromSeconds(ONE_MINUTE * 5);
 
     while (board.isGameOver() == null) {
         const active = board.state.active;
         const start = std.Io.Timestamp.now(init.io, .boot);
-        var searcher = Searcher.init(
+        var searcher = lightning.Searcher.init(
             &board,
             .{
                 .base_time_left = switch (active) {

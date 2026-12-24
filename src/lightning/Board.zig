@@ -2,11 +2,12 @@ const std = @import("std");
 const assert = std.debug.assert;
 const builtin = @import("builtin");
 
+const stdx = @import("stdx");
+
 const attacks = @import("attacks.zig");
-const movegen = @import("movegen.zig");
 const Bitboard = @import("Bitboard.zig");
 const Move = @import("move.zig").Move;
-const stdx = @import("stdx.zig");
+const movegen = @import("movegen.zig");
 const t = @import("types.zig");
 const zobrist = @import("zobrist.zig");
 

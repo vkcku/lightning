@@ -14,11 +14,11 @@
 const std = @import("std");
 const assert = std.debug.assert;
 
-const Board = @import("Board.zig");
-const fenstring = @import("fenstring.zig");
-const Move = @import("move.zig").Move;
-const perft = @import("perft.zig");
-const t = @import("types.zig");
+const lightning = @import("lightning");
+const perft = lightning.perft;
+const Move = lightning.Move;
+const t = lightning.types;
+const fenstring = lightning.fenstring;
 
 const Stockfish = struct {
     reader_buf: [1024 * 2]u8,

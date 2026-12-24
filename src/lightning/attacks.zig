@@ -1,7 +1,7 @@
 const std = @import("std");
 
-const t = @import("types.zig");
 const Bitboard = @import("Bitboard.zig");
+const t = @import("types.zig");
 
 const PAWN_ATTACKS = blk: {
     @setEvalBranchQuota(60_000);
