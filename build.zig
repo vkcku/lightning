@@ -37,6 +37,7 @@ pub fn build(b: *std.Build) void {
         );
         const lightning_run = b.addRunArtifact(lightning);
 
+        b.installArtifact(lightning);
         build_steps.run.dependOn(&lightning_run.step);
         build_steps.check.dependOn(&lightning.step);
     }
