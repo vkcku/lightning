@@ -1,10 +1,6 @@
 const std = @import("std");
 
 pub fn build(b: *std.Build) void {
-    // build options
-    const target = b.standardTargetOptions(.{});
-    const optimize = b.standardOptimizeOption(.{});
-
     const build_steps = .{
         .check = b.step("check", "Check if all the main executables compile"),
         // currently this means nothing because there is no proper entry
@@ -17,15 +13,20 @@ pub fn build(b: *std.Build) void {
         .ci = b.step("ci", "Run all tests"),
     };
 
+    const build_options = .{
+        .target = b.standardTargetOptions(.{}),
+        .optimize = b.standardOptimizeOption(.{}),
+    };
+
     const stdx_module = b.createModule(.{
         .root_source_file = b.path("src/stdx.zig"),
-        .target = target,
-        .optimize = optimize,
+        .target = build_options.target,
+        .optimize = build_options.optimize,
     });
     const lightning_module = b.createModule(.{
         .root_source_file = b.path("src/lightning/root.zig"),
-        .target = target,
-        .optimize = optimize,
+        .target = build_options.target,
+        .optimize = build_options.optimize,
     });
     lightning_module.addImport("stdx", stdx_module);
 
@@ -34,7 +35,7 @@ pub fn build(b: *std.Build) void {
         const lightning = buildLightning(
             b,
             .{ .lightning_module = lightning_module, .stdx_module = stdx_module },
-            .{ .target = target, .optimize = optimize },
+            .{ .target = build_options.target, .optimize = build_options.optimize },
         );
         const lightning_run = b.addRunArtifact(lightning);
 
@@ -49,8 +50,8 @@ pub fn build(b: *std.Build) void {
             .name = "lightning-perft-debug",
             .root_module = b.createModule(.{
                 .root_source_file = b.path("src/main_perft_debug.zig"),
-                .target = target,
-                .optimize = optimize,
+                .target = build_options.target,
+                .optimize = build_options.optimize,
             }),
         });
         perft_debug.root_module.addImport("lightning", lightning_module);
@@ -67,8 +68,8 @@ pub fn build(b: *std.Build) void {
         const test_exe = b.addTest(.{
             .root_module = b.createModule(.{
                 .root_source_file = b.path("src/lightning/test.zig"),
-                .target = target,
-                .optimize = optimize,
+                .target = build_options.target,
+                .optimize = build_options.optimize,
             }),
         });
         const test_run = b.addRunArtifact(test_exe);
@@ -79,8 +80,8 @@ pub fn build(b: *std.Build) void {
     {
         const test_module = b.createModule(.{
             .root_source_file = b.path("src/lightning/perft.zig"),
-            .target = target,
-            .optimize = optimize,
+            .target = build_options.target,
+            .optimize = build_options.optimize,
         });
         test_module.addImport("stdx", stdx_module);
 
@@ -109,7 +110,7 @@ pub fn build(b: *std.Build) void {
         const lightning = buildLightning(
             b,
             .{ .lightning_module = lightning_module, .stdx_module = stdx_module },
-            .{ .target = target, .optimize = optimize, .uci_compliance = true },
+            .{ .target = build_options.target, .optimize = build_options.optimize, .uci_compliance = true },
         );
 
         const run = b.addSystemCommand(&[_][]const u8{ "fastchess", "--compliance" });
