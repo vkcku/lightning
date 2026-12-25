@@ -14,6 +14,7 @@ pub fn build(b: *std.Build) void {
         .@"test" = b.step("test", "Run all tests except the perft tests"),
         .test_perft = b.step("test:perft", "Run the perft tests"),
         .test_compliance = b.step("test:compliance", "Run the compliance checks for the UCI engine"),
+        .ci = b.step("ci", "Run all tests"),
     };
 
     const stdx_module = b.createModule(.{
@@ -115,6 +116,13 @@ pub fn build(b: *std.Build) void {
         run.addArtifactArg2(lightning, .{});
 
         build_steps.test_compliance.dependOn(&run.step);
+    }
+
+    {
+        build_steps.ci.dependOn(build_steps.check);
+        build_steps.ci.dependOn(build_steps.@"test");
+        build_steps.ci.dependOn(build_steps.test_compliance);
+        build_steps.ci.dependOn(build_steps.test_perft);
     }
 }
 
