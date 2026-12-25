@@ -1,3 +1,9 @@
 .direnv/
 .zig-cache/
 zig-out/
+
+# files for tournaments via fastchess
+tournaments
+config.json
+*.log
+*.pgn

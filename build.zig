@@ -1,4 +1,5 @@
 const std = @import("std");
+const assert = std.debug.assert;
 
 pub fn build(b: *std.Build) void {
     const build_steps = .{
@@ -6,6 +7,7 @@ pub fn build(b: *std.Build) void {
         // currently this means nothing because there is no proper entry
         // point but this is currently used for printf debugging etc.
         .run = b.step("run", "Run the Lightning chess engine"),
+        .run_tournament = b.step("run:tournament", "Play a tournament against a set of engines (this can take some time)"),
         .perft_debug = b.step("perft:debug", "Run the peft debugger"),
         .@"test" = b.step("test", "Run all tests except the perft tests"),
         .test_perft = b.step("test:perft", "Run the perft tests"),
@@ -117,6 +119,29 @@ pub fn build(b: *std.Build) void {
         run.addArtifactArg2(lightning, .{});
 
         build_steps.test_compliance.dependOn(&run.step);
+    }
+
+    {
+        const lightning = buildLightning(
+            b,
+            .{ .lightning_module = lightning_module, .stdx_module = stdx_module },
+            .{ .target = build_options.target, .optimize = .fast, .uci_compliance = true },
+        );
+        const run_tournament_exe = b.addExecutable(.{
+            .name = "run-tournament",
+            .root_module = b.createModule(.{
+                .root_source_file = b.path("tools/run_tournament.zig"),
+                .target = build_options.target,
+                .optimize = .debug,
+            }),
+            .use_lld = false,
+            .use_llvm = false,
+        });
+        const run_tournament = b.addRunArtifact(run_tournament_exe);
+        run_tournament.addArtifactArg2(lightning, .{});
+
+        build_steps.run_tournament.dependOn(&run_tournament.step);
+        build_steps.check.dependOn(&run_tournament_exe.step);
     }
 
     {
