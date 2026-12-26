@@ -88,6 +88,12 @@
         };
     in
     {
+      packages."${system}" = rec {
+        default = lightning;
+
+        lightning = pkgs.callPackage ./pkgs/lightning.nix { };
+      };
+
       devShells."${system}".default = pkgs.mkShellNoCC {
         name = "lightning";
 

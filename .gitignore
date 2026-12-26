@@ -7,3 +7,6 @@ tournaments
 config.json
 *.log
 *.pgn
+
+# nix
+result
