@@ -2,6 +2,8 @@ const std = @import("std");
 const testing = std.testing;
 const assert = std.debug.assert;
 
+const stdx = @import("stdx");
+
 const Board = @import("Board.zig");
 const eval = @import("eval.zig");
 const Move = @import("move.zig").Move;
@@ -10,6 +12,8 @@ const movegen = @import("movegen.zig");
 const Searcher = @This();
 
 io: std.Io,
+stdout: ?*stdx.SharedWriter,
+
 board: *Board,
 max_depth: u16,
 stop_time: std.Io.Timestamp,
@@ -36,11 +40,13 @@ pub fn init(
         increment_time: std.Io.Duration = .zero,
         max_depth: u16 = 10,
     },
+    stdout: ?*stdx.SharedWriter,
     io: std.Io,
 ) Searcher {
     // base / 20 + increment / 2
     return .{
         .board = board,
+        .stdout = stdout,
         .io = io,
         .max_depth = limits.max_depth,
         .stopped = .init(false),
@@ -49,20 +55,25 @@ pub fn init(
 
             // base / 20 + increment / 2
             const search_duration = @as(u64, @bitCast(limits.base_time_left.toMicroseconds())) / 20 + @as(u64, @bitCast(limits.increment_time.toMicroseconds())) / 2;
-            const now = std.Io.Timestamp.now(io, .boot);
+            const now_t = getNow(io);
 
-            break :blk now.addDuration(.fromMicroseconds(@bitCast(search_duration)));
+            break :blk now_t.addDuration(.fromMicroseconds(@bitCast(search_duration)));
         },
     };
 }
 
 /// Run the search and return the results.
-pub fn search(searcher: *Searcher) Results {
+pub fn search(searcher: *Searcher) !Results {
     const max_depth = @max(searcher.max_depth, 1);
     var depth: u16 = 1;
     var best_move: ?Move = null;
     var moves: Move.List = .{};
     var max = eval.MIN_SCORE;
+
+    var search_start: std.Io.Timestamp = .zero;
+    if (searcher.stdout != null) {
+        search_start = searcher.now();
+    }
 
     search_loop: while (depth <= max_depth) : (depth += 1) {
         moves.reset();
@@ -80,6 +91,27 @@ pub fn search(searcher: *Searcher) Results {
                     best_move = move;
                 }
             }
+        }
+
+        if (searcher.stdout) |stdout| {
+            const time_taken = search_start.durationTo(searcher.now());
+            try stdout.lock(searcher.io);
+            defer stdout.unlock(searcher.io);
+
+            if (best_move) |move| {
+                try stdout.inner.print(
+                    "info depth {d} score cp {d} bestmove {s} time {d} nodes {d}\n",
+                    .{
+                        depth,
+                        max,
+                        move.notation(),
+                        time_taken.toMilliseconds(),
+                        searcher.nodes_searched,
+                    },
+                );
+            }
+
+            try stdout.inner.flush();
         }
     }
 
@@ -133,9 +165,16 @@ fn checkIfStopped(searcher: *Searcher) Error!void {
     const no_timeout = searcher.stop_time.nanoseconds == 0;
     if (no_timeout) return;
 
-    const now = std.Io.Timestamp.now(searcher.io, .boot);
-    const time_exceeded = now.compare(.gte, searcher.stop_time);
+    const time_exceeded = searcher.now().compare(.gte, searcher.stop_time);
     if (time_exceeded) return Error.Timeout;
+}
+
+fn now(searcher: *Searcher) std.Io.Timestamp {
+    return getNow(searcher.io);
+}
+
+fn getNow(io: std.Io) std.Io.Timestamp {
+    return .now(io, .boot);
 }
 
 test "Searcher: search" {
@@ -166,9 +205,10 @@ test "Searcher: search" {
                 .base_time_left = .fromSeconds(@intCast(random.intRangeAtMost(u8, 1, 3))),
                 .max_depth = random.intRangeAtMost(u16, 1, 10),
             },
+            null,
             testing.io,
         );
-        const result = searcher.search();
+        const result = try searcher.search();
         if (result.best_move) |best_move| {
             const is_legal = board.makeMove(best_move);
             try testing.expect(is_legal);

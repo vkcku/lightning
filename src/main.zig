@@ -14,7 +14,7 @@ pub fn main(init: std.process.Init) !void {
     var engine: Engine = .{
         .io = init.io,
         .stdin = &stdin.interface,
-        .stdout = &stdout.interface,
+        .stdout = .init(&stdout.interface),
     };
     try engine.run();
 }

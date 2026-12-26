@@ -74,3 +74,54 @@ pub fn stringToUnionEnum(comptime T: type, tag_name: []const u8) ?UnionEnum(T) {
 fn UnionEnum(comptime T: type) type {
     return @typeInfo(T).@"union".tag_type.?;
 }
+
+/// A writer that can be shared across threads. The caller is responsible
+/// for acquiring and releasing the lock before using the actual writer.
+pub const SharedWriter = struct {
+    mu: std.Io.Mutex,
+    inner: *std.Io.Writer,
+
+    pub fn init(w: *std.Io.Writer) SharedWriter {
+        return .{
+            .inner = w,
+            .mu = .init,
+        };
+    }
+
+    pub fn lock(w: *SharedWriter, io: std.Io) !void {
+        try w.mu.lock(io);
+    }
+
+    pub fn lockUnancelable(w: *SharedWriter, io: std.Io) !void {
+        try w.mu.lockUncancelable(io);
+    }
+
+    pub fn unlock(w: *SharedWriter, io: std.Io) void {
+        w.mu.unlock(io);
+    }
+
+    pub fn toManaged(w: *SharedWriter, io: std.Io) SharedWriterManaged {
+        return .{
+            .inner = w,
+            .io = io,
+        };
+    }
+};
+
+/// The same as `SharedWriter` except the `io` is stored within the writer.
+pub const SharedWriterManaged = struct {
+    io: std.Io,
+    inner: *SharedWriter,
+
+    pub fn lock(w: SharedWriterManaged) !void {
+        try w.inner.lock(w.io);
+    }
+
+    pub fn lockUnancelable(w: SharedWriterManaged) !void {
+        try w.inner.lockUnancelable(w.io);
+    }
+
+    pub fn unlock(w: SharedWriterManaged) void {
+        w.inner.unlock(w.io);
+    }
+};

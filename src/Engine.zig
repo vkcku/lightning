@@ -14,8 +14,7 @@ const TimeLeft = struct {
 
 io: std.Io,
 stdin: *std.Io.Reader,
-stdout: *std.Io.Writer,
-stdout_mu: std.Io.Mutex = .init,
+stdout: stdx.SharedWriter,
 
 board: lightning.Board = .{},
 wtime: TimeLeft = .{},
@@ -181,14 +180,11 @@ fn doSearch(engine: *Engine) !void {
             .increment_time = time_left.increment orelse .zero,
             .max_depth = 20,
         },
+        &engine.stdout,
         engine.io,
     );
 
     engine.search_thread = try std.Thread.spawn(.{}, search, .{engine});
-    // fastchess requires info but we don't support it
-    if (uci_options.compliance) {
-        try engine.writeln("info score 1");
-    }
 }
 
 fn stopSearch(engine: *Engine) void {
@@ -200,7 +196,7 @@ fn stopSearch(engine: *Engine) void {
 }
 
 fn search(engine: *Engine) !void {
-    const results = engine.searcher.search();
+    const results = try engine.searcher.search();
 
     if (results.best_move) |move| {
         try engine.println("bestmove {s}{s}", .{ move.from.notation(), move.to.notation() });
@@ -219,26 +215,26 @@ fn write(engine: *Engine, bytes: []const u8) !void {
     try engine.stdout_mu.lock(engine.io);
     defer engine.stdout_mu.unlock(engine.io);
 
-    try engine.stdout.writeAll(bytes);
-    try engine.stdout.flush();
+    try engine.stdout.inner.writeAll(bytes);
+    try engine.stdout.inner.flush();
 }
 
 /// Write the given bytes followed by a newline and flush it.
 fn writeln(engine: *Engine, bytes: []const u8) !void {
-    try engine.stdout_mu.lock(engine.io);
-    defer engine.stdout_mu.unlock(engine.io);
+    try engine.stdout.lock(engine.io);
+    defer engine.stdout.unlock(engine.io);
 
-    try engine.stdout.writeAll(bytes);
-    try engine.stdout.writeByte('\n');
-    try engine.stdout.flush();
+    try engine.stdout.inner.writeAll(bytes);
+    try engine.stdout.inner.writeByte('\n');
+    try engine.stdout.inner.flush();
 }
 
 fn print(engine: *Engine, comptime fmt: []const u8, args: anytype) !void {
-    try engine.stdout_mu.lock(engine.io);
-    defer engine.stdout_mu.unlock(engine.io);
+    try engine.stdout.lock(engine.io);
+    defer engine.stdout.unlock(engine.io);
 
-    try engine.stdout.print(fmt, args);
-    try engine.stdout.flush();
+    try engine.stdout.inner.print(fmt, args);
+    try engine.stdout.inner.flush();
 }
 
 /// Print the given formatted string followed by a newline to stdout and flush it.

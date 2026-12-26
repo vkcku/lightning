@@ -26,6 +26,23 @@ pub const Move = packed struct {
         queen_promo_capture,
     };
 
+    pub fn notation(move: Move) [5]u8 {
+        var n: [5]u8 = undefined;
+
+        @memcpy(n[0..2], &move.from.notation());
+        @memcpy(n[2..4], &move.to.notation());
+
+        n[4] = switch (move.kind) {
+            .knight_promo, .knight_promo_capture => 'k',
+            .bishop_promo, .bishop_promo_capture => 'b',
+            .rook_promo, .rook_promo_capture => 'r',
+            .queen_promo, .queen_promo_capture => 'q',
+            else => ' ',
+        };
+
+        return n;
+    }
+
     comptime {
         std.debug.assert(@sizeOf(Move) == 2);
     }
