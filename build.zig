@@ -74,6 +74,8 @@ pub fn build(b: *std.Build) void {
                 .optimize = build_options.optimize,
             }),
         });
+        test_exe.root_module.addImport("stdx", stdx_module);
+
         const test_run = b.addRunArtifact(test_exe);
 
         build_steps.@"test".dependOn(&test_run.step);

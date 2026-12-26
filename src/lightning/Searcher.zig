@@ -1,4 +1,5 @@
 const std = @import("std");
+const testing = std.testing;
 const assert = std.debug.assert;
 
 const Board = @import("Board.zig");
@@ -135,4 +136,46 @@ fn checkIfStopped(searcher: *Searcher) Error!void {
     const now = std.Io.Timestamp.now(searcher.io, .boot);
     const time_exceeded = now.compare(.gte, searcher.stop_time);
     if (time_exceeded) return Error.Timeout;
+}
+
+test "Searcher: search" {
+    // The point is to go through 1 game with a level of randonmess to make
+    // sure there are no obvious issues with search such as it selecting an
+    // illegal move etc.
+
+    // TODO: Integrate starting on a random opening position using opening
+    // books?
+
+    // TODO: Integrate known ending positions where a specific side is supposed
+    // to win and make sure that side wins? If that doesn't happen then there's
+    // something seriously wrong with the eval function. This may need to wait
+    // until the engine is decently strong enough to figure out such endings.
+
+    const fenstring = @import("fenstring.zig");
+
+    var prng = std.Random.DefaultPrng.init(@intCast(testing.random_seed));
+    var random = prng.random();
+    var board = fenstring.parse(fenstring.STARTING_POSITION) catch unreachable;
+
+    while (board.isGameOver() == null) {
+        // Add a bit of randomness to the time left and the depth to make
+        // the game itself a bit more random.
+        var searcher = Searcher.init(
+            &board,
+            .{
+                .base_time_left = .fromSeconds(@intCast(random.intRangeAtMost(u8, 1, 3))),
+                .max_depth = random.intRangeAtMost(u16, 1, 10),
+            },
+            testing.io,
+        );
+        const result = searcher.search();
+        if (result.best_move) |best_move| {
+            const is_legal = board.makeMove(best_move);
+            try testing.expect(is_legal);
+        } else {
+            break;
+        }
+    }
+
+    try testing.expect(board.isGameOver() != null);
 }
